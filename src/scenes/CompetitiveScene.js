@@ -292,7 +292,8 @@ export default class CompetitiveScene extends Phaser.Scene {
       // recorde com o time ATUAL libera a versão histórica dele (20+ pontos)
       // times liberados: cada submodo (16-bit) tem a sua lista e a sua exigência, na pontuação do próprio modo
       const umode = THEME.modern ? 'classico' : r.style ? 'estilo' : r.points ? 'pontos' : r.itemsMode ? 'itens' : r.dream ? 'dream' : 'classico';
-      teams = recordTeamScore(p, r.team, THEME.modern ? base : r.score, umode);
+      // (DREAM TEAM com time montado: a pontuação conta para cada time de onde veio um jogador)
+      teams = r.sources ? [...new Set(r.sources)].flatMap((id) => recordTeamScore(p, id, r.score, umode)) : recordTeamScore(p, r.team, THEME.modern ? base : r.score, umode);
     }
     this.header('FIM DE JOGO', 0x6dff6d);
     this.T(W / 2, 46, `${r.score} PONTOS`, { scale: 3, origin: [0.5, 0], color: 0xffe14d });

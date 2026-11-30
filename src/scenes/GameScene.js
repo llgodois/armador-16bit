@@ -55,7 +55,7 @@ export default class GameScene extends Phaser.Scene {
     // (16-bit: o submodo DREAM TEAM é contra o Dream Team de 92)
     this.awayTeam = teamById(setup.survival ? (setup.survDream ? 'dream92' : 'touros96') : setup.away);
     // Franquia: elencos montados pelo dono do time (trocas, draft, evolução)
-    if (setup.roster) this.homeTeam = { ...this.homeTeam, players: setup.roster, bench: setup.bench };
+    if (setup.roster) this.homeTeam = { ...this.homeTeam, players: setup.roster, bench: setup.bench, ...(setup.draft ? { name: 'Meu Time', sources: setup.sources } : {}) };
     if (setup.awayRoster) this.awayTeam = { ...this.awayTeam, players: setup.awayRoster, bench: undefined };
     this.franchise = !!setup.franchise;
     this.build = buildById(setup.build);
@@ -166,7 +166,7 @@ export default class GameScene extends Phaser.Scene {
       if (side !== 'home' || (!uni && !pgx)) return null;
       let colors = uni ? uniformColors(team, uni.uni) : team.colors;
       if (pgx) colors = pgLook(colors, this.cos);
-      const key = `cos_${team.id}_${bench ? 'b' : 'p'}${i}_${uni ? uni.id : '-'}_${pgx ? `${this.cos.tenis ? this.cos.tenis.id : '-'}${this.cos.banda ? this.cos.banda.id : '-'}${this.cos.capacete ? this.cos.capacete.id : '-'}${this.cos.fantasia ? this.cos.fantasia.id : '-'}` : ''}_${legend ? info.id : ''}`;
+      const key = `cos_${team.id}_${bench ? 'b' : 'p'}${i}_${uni ? uni.id : '-'}_${pgx ? `${this.cos.tenis ? this.cos.tenis.id : '-'}${this.cos.banda ? this.cos.banda.id : '-'}${this.cos.capacete ? this.cos.capacete.id : '-'}${this.cos.fantasia ? this.cos.fantasia.id : '-'}` : ''}_${legend ? info.id : info.fr || ''}`;
       if (!this.textures.exists(key)) generatePlayerTexture(this, key, colors, info.cm, info.skin ?? i * 3 + 1, info.hair ?? i + 2, legend || info.skin == null ? info.name : null);
       return key;
     };
@@ -1572,7 +1572,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.state === 'done') return;
     this.state = 'done';
     const st = this.stats;
-    const result = { score: this.survScore(), classic: st.fgm + st.ast + (this.survBonus || 0), points: !!this.survPoints, fgm: st.fgm, ast: st.ast, tpm: st.tpm, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, itemsMode: !!this.survItems, dream: !!this.survDream, items: [...this.items], pg: this.pg.info.name, team: this.homeTeam.id, teamName: this.homeTeam.name };
+    const result = { score: this.survScore(), classic: st.fgm + st.ast + (this.survBonus || 0), points: !!this.survPoints, fgm: st.fgm, ast: st.ast, tpm: st.tpm, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, itemsMode: !!this.survItems, dream: !!this.survDream, items: [...this.items], pg: this.pg.info.name, team: this.homeTeam.id, sources: this.homeTeam.sources || null, teamName: this.homeTeam.name };
     this.events.emit('banner', 'FIM!', `${result.score} PONTOS`, 0xffe14d, 1.4);
     sfx.play('buzzer');
     this.time.delayedCall(1500, () => {

@@ -2,6 +2,7 @@
 // históricos; ESQ/DIR na versão histórica troca a época. sel.homeV / sel.awayV = índice na lista
 // historicsOf (sem escolha: o histórico "lendário" da franquia).
 import { TEAMS, FRANCHISES, HISTORIC, historicOf, teamById } from '../data/teams.js';
+import { draftTeam } from './dreamDraft.js';
 
 // todas as versões históricas de uma franquia, da mais nova para a mais antiga
 export const historicsOf = (frId) => HISTORIC.filter((h) => h.base === frId).sort((a, b) => b.era - a.era);
@@ -21,6 +22,7 @@ export function installEraSelect(SelectScene) {
   SelectScene.prototype.__eras = true;
   SelectScene.prototype.team = function (side) {
     if (this.sel[side + 'D']) return teamById('dream92'); // (16-bit) Dream Team 92
+    if (side === 'home' && this.sel.homeC && this.draft) return draftTeam(this); // (16-bit) time montado no DREAM TEAM
     const fr = FRANCHISES[this.sel[side]];
     if (!this.sel[side + 'H']) return fr;
     return historicsOf(fr.id)[verIndex(this, side, fr)] || historicOf(fr.id) || fr;

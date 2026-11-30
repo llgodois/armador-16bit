@@ -13,6 +13,7 @@ import { BADGES, badgesOf } from '../data/badges.js';
 import { createChampionship } from '../data/championship.js';
 import { isUnlocked, unlockOf, isTeamUnlocked, historicRequirement, teamBest, lockText, dreamProgress } from '../data/unlocks.js';
 import { DREAM_TEAM, DREAM_ID } from '../data/dreamteam.js';
+import { draftEnter, draftNav, draftNext, drawDraft, draftTex } from '../game/dreamDraft.js';
 import { historicsOf, verIndex, seasonOf } from '../game/eras.js';
 
 const BARS = [['three', '3PT'], ['mid', 'MEI'], ['fin', 'FIN'], ['pass', 'PAS'], ['spd', 'VEL'], ['def', 'DEF']];
@@ -20,7 +21,7 @@ const DIFF_IDS = Object.keys(DIFFICULTY);
 const MODE_IDS = Object.keys(MODES);
 const PROFILE_IDS = Object.keys(SHOT_PROFILES);
 const SERIES = [1, 3];
-const STEP_NAMES = { home: 'SEU TIME', pg: 'ARMADOR', away: 'ADVERSARIO', rules: 'REGRAS', go: 'CONFIRMAR' };
+const STEP_NAMES = { draft: 'MONTE SEU TIME', home: 'SEU TIME', pg: 'ARMADOR', away: 'ADVERSARIO', rules: 'REGRAS', go: 'CONFIRMAR' };
 
 // =====================================================================
 //  MONTE SEU JOGO — em ETAPAS (uma coisa por tela):
@@ -75,6 +76,10 @@ export default class SelectScene extends Phaser.Scene {
     if (this.team('home') === this.team('away')) this.sel.away = (this.sel.home + 1) % FRANCHISES.length;
     // o estilo (build) não é escolhido: é o do armador (ponto forte dele)
     this.steps = this.champMode || this.survival ? ['home', 'pg', 'rules', 'go'] : ['home', 'pg', 'away', 'rules', 'go'];
+    // DREAM TEAM: você monta o time com jogadores dos times liberados (o PG é você)
+    this.draft = null;
+    this.sel.homeC = !!this.survDream;
+    if (this.survDream) this.steps = ['draft', 'rules', 'go'];
     // COMPETITIVO: o adversário é sempre o mesmo — Chicago Bulls 96 (Jordan) — para o ranking ser justo
     if (this.survival) {
       this.sel.away = FRANCHISES.findIndex((t) => t.id === 'touros');
@@ -138,12 +143,13 @@ export default class SelectScene extends Phaser.Scene {
   star() {
     const legend = this.sel.legend ? LEGENDS[this.sel.legend - 1] : null;
     const home = this.team('home');
-    return { info: legend || home.players[0], tex: legend ? legendTexKey(this, legend, home) : playerTexKey(home.id, 0) };
+    return { info: legend || home.players[0], tex: legend ? legendTexKey(this, legend, home) : (home.draft && draftTex(this, home, 0)) || playerTexKey(home.id, 0) };
   }
 
   // estado de navegação da etapa atual
   enterStep() {
     const s = this.steps[this.step];
+    if (s === 'draft') return draftEnter(this);
     if (s === 'home' || s === 'away') {
       const fr = FRANCHISES[this.sel[s]];
       const list = this.confList(fr.conf);
@@ -155,6 +161,7 @@ export default class SelectScene extends Phaser.Scene {
 
   nav(dx, dy) {
     const s = this.steps[this.step];
+    if (s === 'draft') return draftNav(this, dx, dy);
     const c = this.cur;
     if (s === 'home' || s === 'away') {
       if (c.focus === 'tabs') {
@@ -207,6 +214,7 @@ export default class SelectScene extends Phaser.Scene {
     sfx.play('select');
     const s = this.steps[this.step];
     const c = this.cur;
+    if (s === 'draft') return draftNext(this);
     if ((s === 'home' || s === 'away') && c.focus !== 'ver' && !(c.conf === 'D' && c.focus === 'grid')) {
       if (c.focus === 'tabs') c.focus = 'grid';
       else c.focus = 'ver';
@@ -272,6 +280,8 @@ export default class SelectScene extends Phaser.Scene {
       survPoints: this.survival && this.survPoints,
       survItems: this.survival && this.survItems,
       survDream: this.survival && this.survDream,
+      // time montado (DREAM TEAM): elenco próprio, uniforme do time do seu PG
+      ...(this.sel.homeC ? { roster: this.team('home').players, draft: true, sources: this.team('home').sources } : {}),
       items: this.survival && this.survItems ? this.items : [],
     };
     if (this.survival) {
@@ -313,9 +323,10 @@ export default class SelectScene extends Phaser.Scene {
       this.T(x, 22, p, { color: i === this.step ? 0xffe14d : i < this.step ? 0x6dff6d : 0x5a5270 });
       x += (p.length + 3) * 6;
     });
-    ({ home: () => this.drawTeamStep('home'), away: () => this.drawTeamStep('away'), pg: () => this.drawPgStep(), rules: () => this.drawRows('rules'), go: () => this.drawConfirm() })[s]();
+    ({ draft: () => drawDraft(this), home: () => this.drawTeamStep('home'), away: () => this.drawTeamStep('away'), pg: () => this.drawPgStep(), rules: () => this.drawRows('rules'), go: () => this.drawConfirm() })[s]();
     if (this.flash) this.T(W / 2, 236, this.flash, { origin: [0.5, 0], color: 0xff7b6b });
     const hint = {
+      draft: 'CIMA/BAIXO JOGADOR  ESQ/DIR POSICAO  ENTER/A ESCOLHE  ESC/B VOLTA',
       home: 'SETAS ESCOLHEM  ENTER/A CONFIRMA  V/Y ATUAL-HISTORICO  ESC/B VOLTA',
       away: 'SETAS ESCOLHEM  ENTER/A CONFIRMA  V/Y ATUAL-HISTORICO  ESC/B VOLTA',
       pg: 'CIMA/BAIXO ESCOLHE  ESQ/DIR PULA 8  ENTER/A CONFIRMA  ESC/B VOLTA',
