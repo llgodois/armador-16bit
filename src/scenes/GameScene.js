@@ -158,7 +158,7 @@ export default class GameScene extends Phaser.Scene {
       const pgx = !bench && i === 0 && (this.cos.tenis || this.cos.banda);
       if (side !== 'home' || (!uni && !pgx)) return null;
       let colors = uni ? uniformColors(team, uni.uni) : team.colors;
-      if (pgx) colors = { ...colors, ...(this.cos.tenis ? { shoes: this.cos.tenis.color } : {}), ...(this.cos.banda ? { band: this.cos.banda.color } : {}) };
+      if (pgx) colors = { ...colors, ...(this.cos.tenis ? { shoes: this.cos.tenis.color, shoes2: this.cos.tenis.color2 } : {}), ...(this.cos.banda ? { band: this.cos.banda.color, band2: this.cos.banda.color2 } : {}) };
       const key = `cos_${team.id}_${bench ? 'b' : 'p'}${i}_${uni ? uni.id : '-'}_${pgx ? `${this.cos.tenis ? this.cos.tenis.id : '-'}${this.cos.banda ? this.cos.banda.id : '-'}` : ''}_${legend ? info.id : ''}`;
       if (!this.textures.exists(key)) generatePlayerTexture(this, key, colors, info.cm, info.skin ?? i * 3 + 1, info.hair ?? i + 2, legend || info.skin == null ? info.name : null);
       return key;
@@ -1520,7 +1520,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.itemUsed.inicio) return;
     this.itemUsed.inicio = true;
     if (this.items.has('fogo')) this.addHeat(this.pg, 3);
-    this.events.emit('toast', `ITENS: ${[...this.items].map((id) => (ITEMS.find((i) => i.id === id) || { name: id }).name).join(', ')}`, 0xff7bd5);
+    this.events.emit('toast', `ITENS: ${[...this.items].map((id) => (ITEMS.find((i) => i.id === id) || { short: id }).short).join(', ')}`, 0xff7bd5);
   }
 
   newSurvivalPossession() {

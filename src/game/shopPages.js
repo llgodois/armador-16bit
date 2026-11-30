@@ -3,7 +3,7 @@
 import { VIEW } from '../config.js';
 import { sfx } from '../audio/sfx.js';
 import { saveProfile } from '../net/backend.js';
-import { SKINS, SKIN_CATS, SKIN_PRICE, ITEMS, ownsSkin, equippedN, itemCount, buySkin, equip, buyItem } from './shop.js';
+import { SKINS, SKIN_CATS, ITEMS, ownsSkin, equippedN, itemCount, buySkin, equip, buyItem } from './shop.js';
 
 const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
@@ -56,7 +56,7 @@ export function pageShop(sc) {
         const own = ownsSkin(p, e.skin.id);
         const used = own && equippedN(p, e.skin.cat) === e.skin.n;
         l.setText(`${on ? '> ' : '  '}${e.skin.name}`.slice(0, 44)).setColor(on ? 0xffe14d : own ? 0xffffff : 0x9a92b0);
-        r.setText(used ? 'EM USO' : own ? 'COMPRADA' : `${fmt(SKIN_PRICE)} MOEDAS`).setColor(used ? 0x6dff6d : own ? 0xb8b0d0 : p.coins >= SKIN_PRICE ? 0xffe14d : 0x7a7290);
+        r.setText(used ? 'EM USO' : own ? 'COMPRADA' : `${fmt(e.skin.price)} MOEDAS`).setColor(used ? 0x6dff6d : own ? 0xb8b0d0 : p.coins >= e.skin.price ? 0xffe14d : 0x7a7290);
       } else {
         const n = itemCount(p, e.item.id);
         l.setText(`${on ? '> ' : '  '}${e.item.name}  -  ${e.item.desc}`.slice(0, 56)).setColor(on ? 0xffe14d : 0xffffff);
@@ -86,7 +86,7 @@ export function pageShop(sc) {
         msg.setText(equippedN(p, e.skin.cat) === e.skin.n ? `${e.skin.name}: EM USO` : 'VOLTOU AO PADRAO').setColor(0x6dff6d);
       } else if (!buySkin(p, e.skin)) {
         sfx.play('buzzer');
-        return msg.setText(`FALTAM ${fmt(SKIN_PRICE - p.coins)} MOEDAS`).setColor(0xff7b6b);
+        return msg.setText(`FALTAM ${fmt(e.skin.price - p.coins)} MOEDAS`).setColor(0xff7b6b);
       } else {
         sfx.play('play');
         msg.setText(`${e.skin.name} COMPRADA E EM USO!`).setColor(0x6dff6d);

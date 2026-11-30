@@ -151,6 +151,20 @@ export default class HUDScene extends Phaser.Scene {
     // tempo para ler: textos longos (dica do técnico, lições) ficam mais na tela
     const dur = Math.max(1400, String(text).length * 75);
     this.toast.setText(text).setColor(color).setVisible(true);
+    // aviso mais largo que a tela: mostra até onde cabe e o resto vira o próximo aviso
+    const str = String(text);
+    if (this.toast.width + 12 > VIEW.W - 8 && str.length > 8) {
+      const fit = Math.floor(str.length * ((VIEW.W - 20) / (this.toast.width + 12)));
+      let cut = Math.max(str.lastIndexOf(', ', fit), str.lastIndexOf(' ', fit));
+      if (cut < fit / 2) cut = fit;
+      const rest = str.slice(cut).replace(/^[, ]+/, '');
+      this.toast.setText(str.slice(0, cut));
+      if (rest) {
+        this.toastQueue = [{ text: rest, color }, ...(this.toastQueue || [])];
+        if (this.queueTimer) this.queueTimer.remove();
+        this.queueTimer = this.time.delayedCall(Math.max(1400, cut * 75), () => this.nextToast());
+      }
+    }
     const w = this.toast.width + 12;
     this.toastBg.clear();
     this.toastBg.fillStyle(0x10101a, 0.8).fillRect(Math.round(VIEW.W / 2 - w / 2), 33, Math.round(w), 14);

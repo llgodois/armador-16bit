@@ -135,7 +135,7 @@ function drawPlayerFrame(ctx, ox, pal, skin, hair, view, pose, hp) {
   }
   r(7, 9 + b, 2, 1, skin);
   // (loja) faixa na cabeça
-  if (pal.band) r(5, 4 + b, 6, 1, pal.band);
+  if (pal.band) for (let k = 0; k < 6; k++) r(5 + k, 4 + b, 1, 1, pal.band2 && k % 2 ? pal.band2 : pal.band);
 
   // Camisa (mais comprida nos altos)
   const wide = hp >= 4 ? 1 : 0; // grandalhões têm ombros mais largos
@@ -181,6 +181,7 @@ function drawPlayerFrame(ctx, ox, pal, skin, hair, view, pose, hp) {
     r(x, top, 2, Math.max(1, foot - top), skin);
     r(x, foot - 1, 2, 1, '#f4f4f4');
     r(x === 5 ? 4 : 9, foot, 3, 2, pal.shoes);
+    if (pal.shoes2) r(x === 5 ? 4 : 9, foot + 1, 3, 1, pal.shoes2);
   };
   leg(5, pose.lLift);
   leg(9, pose.rLift);

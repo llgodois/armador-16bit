@@ -6,7 +6,9 @@
 //   - skin em uso:   profile.team_best["@eq:<categoria>"] = número da skin (0 = padrão)
 //   - itens:         profile.team_best["@item:<id>"] = quantos você tem
 // =====================================================================
-export const SKIN_PRICE = 15000;
+// preços: tênis e munhequeira 5 mil (normais) / 10 mil (especiais, duas cores); bolas de 20 mil
+// subindo 10 mil; quadra e uniforme de 50 mil subindo 20 mil. (a lista já vem do mais barato)
+const K = 1000;
 
 export const SKIN_CATS = [
   { id: 'tenis', name: 'TENIS' },
@@ -16,43 +18,67 @@ export const SKIN_CATS = [
   { id: 'uniforme', name: 'UNIFORME' },
 ];
 
-// n = número da skin dentro da categoria (1, 2, 3...)
+// n = número fixo da skin dentro da categoria (é o que fica salvo como "em uso": nunca renumerar)
+// color2 = segunda cor (tênis: a sola · faixa: as listras)
 export const SKINS = [
-  { id: 'tenis_preto', cat: 'tenis', n: 1, name: 'TENIS PRETO', color: '#151515' },
-  { id: 'tenis_dourado', cat: 'tenis', n: 2, name: 'TENIS DOURADO', color: '#e8b923' },
-  { id: 'tenis_neon', cat: 'tenis', n: 3, name: 'TENIS NEON', color: '#7dff3a' },
-  { id: 'tenis_vermelho', cat: 'tenis', n: 4, name: 'TENIS VERMELHO', color: '#e0302a' },
-  { id: 'banda_branca', cat: 'banda', n: 1, name: 'MUNHEQUEIRA BRANCA', color: '#f4f4f4' },
-  { id: 'banda_preta', cat: 'banda', n: 2, name: 'MUNHEQUEIRA PRETA', color: '#151515' },
-  { id: 'banda_dourada', cat: 'banda', n: 3, name: 'MUNHEQUEIRA DOURADA', color: '#e8b923' },
-  { id: 'bola_dourada', cat: 'bola', n: 1, name: 'BOLA DOURADA', pal: { a: '#f5cf4a', b: '#c9971c', edge: '#7a5a0c', seam: '#6b4a08', shine: '#fff2b0' } },
-  { id: 'bola_rua', cat: 'bola', n: 2, name: 'BOLA DE RUA', pal: { a: '#8c8c8c', b: '#666666', edge: '#2e2e2e', seam: '#222222', shine: '#d0d0d0' } },
-  { id: 'bola_aba', cat: 'bola', n: 3, name: 'BOLA ABA', pal: { a: '#e0302a', b: '#2a52c9', edge: '#1a1a3a', seam: '#f4f4f4', shine: '#ffffff' } },
+  { id: 'tenis_preto', cat: 'tenis', n: 1, name: 'TENIS PRETO', price: 5 * K, color: '#151515' },
+  { id: 'tenis_branco', cat: 'tenis', n: 5, name: 'TENIS BRANCO', price: 5 * K, color: '#f4f4f4' },
+  { id: 'tenis_vermelho', cat: 'tenis', n: 4, name: 'TENIS VERMELHO', price: 5 * K, color: '#e0302a' },
+  { id: 'tenis_azul', cat: 'tenis', n: 6, name: 'TENIS AZUL', price: 5 * K, color: '#2a62e0' },
+  { id: 'tenis_roxo', cat: 'tenis', n: 7, name: 'TENIS ROXO', price: 5 * K, color: '#7a3ad6' },
+  { id: 'tenis_dourado', cat: 'tenis', n: 2, name: 'TENIS DOURADO', price: 10 * K, color: '#e8b923', color2: '#7a5a0c' },
+  { id: 'tenis_neon', cat: 'tenis', n: 3, name: 'TENIS NEON', price: 10 * K, color: '#7dff3a', color2: '#151515' },
+  { id: 'tenis_preto_ouro', cat: 'tenis', n: 8, name: 'TENIS PRETO COM SOLA DOURADA', price: 10 * K, color: '#151515', color2: '#e8b923' },
+  { id: 'tenis_branco_verm', cat: 'tenis', n: 9, name: 'TENIS BRANCO E VERMELHO', price: 10 * K, color: '#f4f4f4', color2: '#e0302a' },
+  { id: 'tenis_gelo', cat: 'tenis', n: 10, name: 'TENIS GELO', price: 10 * K, color: '#9ee6ff', color2: '#f4f4f4' },
+  { id: 'tenis_lava', cat: 'tenis', n: 11, name: 'TENIS LAVA', price: 10 * K, color: '#e0302a', color2: '#ff9a1f' },
+  { id: 'tenis_rosa', cat: 'tenis', n: 12, name: 'TENIS ROSA CHOQUE', price: 10 * K, color: '#ff4fb8', color2: '#151515' },
+  { id: 'tenis_prata', cat: 'tenis', n: 13, name: 'TENIS PRATA', price: 10 * K, color: '#c8ccd4', color2: '#5a5f6a' },
+
+  { id: 'banda_branca', cat: 'banda', n: 1, name: 'MUNHEQUEIRA BRANCA', price: 5 * K, color: '#f4f4f4' },
+  { id: 'banda_preta', cat: 'banda', n: 2, name: 'MUNHEQUEIRA PRETA', price: 5 * K, color: '#151515' },
+  { id: 'banda_vermelha', cat: 'banda', n: 4, name: 'MUNHEQUEIRA VERMELHA', price: 5 * K, color: '#e0302a' },
+  { id: 'banda_azul', cat: 'banda', n: 5, name: 'MUNHEQUEIRA AZUL', price: 5 * K, color: '#2a62e0' },
+  { id: 'banda_dourada', cat: 'banda', n: 3, name: 'MUNHEQUEIRA DOURADA', price: 10 * K, color: '#e8b923', color2: '#fff2b0' },
+  { id: 'banda_neon', cat: 'banda', n: 6, name: 'MUNHEQUEIRA NEON', price: 10 * K, color: '#7dff3a', color2: '#ff4fb8' },
+  { id: 'banda_listrada', cat: 'banda', n: 7, name: 'MUNHEQUEIRA LISTRADA', price: 10 * K, color: '#f4f4f4', color2: '#151515' },
+  { id: 'banda_fogo', cat: 'banda', n: 8, name: 'MUNHEQUEIRA FOGO', price: 10 * K, color: '#e0302a', color2: '#ff9a1f' },
+  { id: 'banda_gelo', cat: 'banda', n: 9, name: 'MUNHEQUEIRA GELO', price: 10 * K, color: '#9ee6ff', color2: '#f4f4f4' },
+
+  { id: 'bola_rua', cat: 'bola', n: 2, name: 'BOLA DE RUA', price: 20 * K, pal: { a: '#8c8c8c', b: '#666666', edge: '#2e2e2e', seam: '#222222', shine: '#d0d0d0' } },
+  { id: 'bola_rosa', cat: 'bola', n: 4, name: 'BOLA ROSA', price: 30 * K, pal: { a: '#ff7bc8', b: '#d94a9c', edge: '#6a1a48', seam: '#4a1032', shine: '#ffd0ea' } },
+  { id: 'bola_neon', cat: 'bola', n: 5, name: 'BOLA NEON', price: 40 * K, pal: { a: '#a8ff3a', b: '#6fd11a', edge: '#2a5a08', seam: '#151515', shine: '#eaffc0' } },
+  { id: 'bola_gelo', cat: 'bola', n: 6, name: 'BOLA DE GELO', price: 50 * K, pal: { a: '#bdf0ff', b: '#7cc8e8', edge: '#2a5a7a', seam: '#ffffff', shine: '#ffffff' } },
+  { id: 'bola_aba', cat: 'bola', n: 3, name: 'BOLA ABA', price: 60 * K, pal: { a: '#e0302a', b: '#2a52c9', edge: '#1a1a3a', seam: '#f4f4f4', shine: '#ffffff' } },
+  { id: 'bola_fogo', cat: 'bola', n: 7, name: 'BOLA DE FOGO', price: 70 * K, pal: { a: '#ff7a1f', b: '#e0302a', edge: '#5a1008', seam: '#ffe14d', shine: '#fff2b0' } },
+  { id: 'bola_preta_ouro', cat: 'bola', n: 8, name: 'BOLA PRETA E DOURADA', price: 80 * K, pal: { a: '#2a2a2e', b: '#151518', edge: '#000000', seam: '#e8b923', shine: '#8a8a90' } },
+  { id: 'bola_dourada', cat: 'bola', n: 1, name: 'BOLA DOURADA', price: 90 * K, pal: { a: '#f5cf4a', b: '#c9971c', edge: '#7a5a0c', seam: '#6b4a08', shine: '#fff2b0' } },
+
   {
-    id: 'quadra_escura', cat: 'quadra', n: 1, name: 'QUADRA ESCURA',
+    id: 'quadra_escura', cat: 'quadra', n: 1, name: 'QUADRA ESCURA', price: 50 * K,
     pal: { woods: ['#5a3b26', '#53361f', '#62422b', '#573923'], grain: '#3f2716', paint: '#5a2a8a', paintLine: '#4a2275', apron: '#1c1c28', line: '#e8e4dc' },
   },
   {
-    id: 'quadra_retro', cat: 'quadra', n: 2, name: 'QUADRA RETRO 90',
-    pal: { woods: ['#d9a868', '#d2a060', '#e0b274', '#d6a464'], grain: '#b8854a', paint: '#1aa39a', paintLine: '#14857e', apron: '#7a1f6a', line: '#fbf6ea' },
-  },
-  {
-    id: 'quadra_clara', cat: 'quadra', n: 3, name: 'QUADRA CLARA',
+    id: 'quadra_clara', cat: 'quadra', n: 3, name: 'QUADRA CLARA', price: 70 * K,
     pal: { woods: ['#e6c597', '#e0bd8c', '#ecd0a6', '#e3c393'], grain: '#c9a26b', paint: '#c0392b', paintLine: '#a83123', apron: '#2a3a5a', line: '#ffffff' },
   },
-  { id: 'uni_preto', cat: 'uniforme', n: 1, name: 'UNIFORME PRETO', uni: 'preto' },
-  { id: 'uni_retro', cat: 'uniforme', n: 2, name: 'UNIFORME RETRO (CORES INVERTIDAS)', uni: 'retro' },
-  { id: 'uni_branco', cat: 'uniforme', n: 3, name: 'UNIFORME BRANCO', uni: 'branco' },
+  {
+    id: 'quadra_retro', cat: 'quadra', n: 2, name: 'QUADRA RETRO 90', price: 90 * K,
+    pal: { woods: ['#d9a868', '#d2a060', '#e0b274', '#d6a464'], grain: '#b8854a', paint: '#1aa39a', paintLine: '#14857e', apron: '#7a1f6a', line: '#fbf6ea' },
+  },
+  { id: 'uni_preto', cat: 'uniforme', n: 1, name: 'UNIFORME PRETO', price: 50 * K, uni: 'preto' },
+  { id: 'uni_branco', cat: 'uniforme', n: 3, name: 'UNIFORME BRANCO', price: 70 * K, uni: 'branco' },
+  { id: 'uni_retro', cat: 'uniforme', n: 2, name: 'UNIFORME RETRO (CORES INVERTIDAS)', price: 90 * K, uni: 'retro' },
 ];
 
 // Itens de uso único (submodo COM ITENS): escolhidos antes da partida e gastos nela.
 export const ITEMS = [
-  { id: 'vida', name: 'VIDA EXTRA', desc: 'COMECA COM 4 VIDAS', price: 300 },
-  { id: 'escudo', name: 'ESCUDO', desc: 'A 1A POSSE PERDIDA NAO TIRA VIDA', price: 200 },
-  { id: 'fogo', name: 'MAO QUENTE', desc: 'COMECA PEGANDO FOGO', price: 150 },
-  { id: 'segunda', name: 'SEGUNDA CHANCE', desc: 'SEM VIDAS: CONTINUA 1 VEZ COM 1 VIDA', price: 400 },
-  { id: 'dobro', name: 'DOBRO DE MOEDAS', desc: 'A PARTIDA RENDE O DOBRO DE MOEDAS', price: 250 },
-  { id: 'relogio', name: 'RELOGIO EXTRA', desc: 'POSSE COM 30 SEGUNDOS', price: 150 },
+  { id: 'vida', short: 'VIDA+1', name: 'VIDA EXTRA', desc: 'COMECA COM 4 VIDAS', price: 300 },
+  { id: 'escudo', short: 'ESCUDO', name: 'ESCUDO', desc: 'A 1A POSSE PERDIDA NAO TIRA VIDA', price: 200 },
+  { id: 'fogo', short: 'FOGO', name: 'MAO QUENTE', desc: 'COMECA PEGANDO FOGO', price: 150 },
+  { id: 'segunda', short: '2A CHANCE', name: 'SEGUNDA CHANCE', desc: 'SEM VIDAS: CONTINUA 1 VEZ COM 1 VIDA', price: 400 },
+  { id: 'dobro', short: 'MOEDAS X2', name: 'DOBRO DE MOEDAS', desc: 'A PARTIDA RENDE O DOBRO DE MOEDAS', price: 250 },
+  { id: 'relogio', short: 'RELOGIO', name: 'RELOGIO EXTRA', desc: 'POSSE COM 30 SEGUNDOS', price: 150 },
 ];
 
 const tb = (p) => (p && p.team_best) || {};
@@ -74,8 +100,8 @@ export function cosmeticsOf(p) {
 }
 
 export function buySkin(p, skin) {
-  if (!p || ownsSkin(p, skin.id) || p.coins < SKIN_PRICE) return false;
-  p.coins -= SKIN_PRICE;
+  if (!p || ownsSkin(p, skin.id) || p.coins < skin.price) return false;
+  p.coins -= skin.price;
   p.unlocked = [...(p.unlocked || []), `skin:${skin.id}`];
   equip(p, skin);
   return true;
