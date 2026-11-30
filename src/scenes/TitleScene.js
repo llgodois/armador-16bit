@@ -106,13 +106,58 @@ export default class TitleScene extends Phaser.Scene {
     };
     for (const o of opts64) LABEL[o.id] = o.label();
     // com muitos itens o espaçamento aperta para caber na tela
-    const gap = Math.min(17, Math.floor(135 / acts.length));
-    drawPanel(g, W / 2 - 100, 92, 200, 20 + acts.length * gap, THEME.modern ? 0xff7a2e : 0xffe14d);
+    const gap = THEME.modern ? Math.min(17, Math.floor(135 / acts.length)) : Math.min(16, Math.floor(118 / acts.length));
+    if (THEME.modern) drawPanel(g, W / 2 - 100, 92, 200, 20 + acts.length * gap, 0xff7a2e);
     // quem está jogando
     const prof = this.registry.get('profile');
     T(W - 8, 4, prof ? `${prof.name}  -  ${prof.coins} MOEDAS` : 'CONVIDADO', { origin: [1, 0], color: prof ? 0x6dff6d : 0x7a7290 });
     const items = acts.map((a) => ({ label: LABEL[a], color: a === 'continue' ? 0x6dff6d : a === 'version' ? 0xff9a4d : a === 'settings' || (this.mode === 'settings' && opts64.some((o) => o.id === a)) ? 0x3ad6ff : undefined }));
-    const m = makeMenu(this, items, W / 2, 102, { gap, depth: 5002 });
+    // (16-bit) lista à esquerda e um quadro à direita que explica a opção do cursor (igual às outras telas)
+    const m = THEME.modern ? makeMenu(this, items, W / 2, 102, { gap, depth: 5002 }) : makeMenu(this, items, 40, 114, { gap, origin: 0, depth: 5002 });
+    if (!THEME.modern) {
+      drawPanel(g, 16, 94, 214, 146, 0xffe14d);
+      T(26, 99, { menu: 'MENU', more: 'MAIS MODOS', settings: 'CONFIGURACOES' }[this.mode] || 'MENU', { origin: [0, 0], color: 0x7a7290 });
+      const INFO = {
+        arcade: ['ARCADE', 0x6dff6d, ['JOGO RAPIDO: ESCOLHA OS DOIS TIMES', 'E O SEU ARMADOR (OU UMA LENDA).', 'QUEM FIZER 21 PRIMEIRO VENCE.']],
+        competitive: ['COMPETITIVO', 0xffb24d, ['SOBREVIVENCIA: SO ATAQUE, 3 VIDAS.', '5 SUBMODOS E RANKING ONLINE,', 'LOJA, HISTORICOS E DREAM TEAM.']],
+        career: ['CARREIRA', 0x3ad6ff, ['SEU ARMADOR DA FACULDADE A NBA:', 'NOITE DO DRAFT, TEMPORADAS', 'E PREMIOS NO FIM DO ANO.']],
+        franchise: ['FRANQUIA', 0x6fa0ff, ['VOCE MANDA NO TIME: TEMPORADA,', 'TROCAS, ENTRESSAFRA E DRAFT.']],
+        champ: ['CAMPEONATO', 0xffe14d, ['CHAVE DE MATA-MATA COM OS TIMES,', 'JOGO UNICO OU MELHOR DE 3,', 'COM SCOUT DO PROXIMO ADVERSARIO.']],
+        continue: ['CONTINUAR', 0x6dff6d, ['VOLTA PARA O CAMPEONATO', 'QUE ESTA EM ANDAMENTO.']],
+        more: ['MAIS MODOS', 0xff6bd5, ['RUA 3X3, FIM DE SEMANA DAS', 'ESTRELAS, TREINOS, TROCAR DE', 'CONTA E A VERSAO 3D.']],
+        settings: ['CONFIGURACOES', 0x3ad6ff, ['SOM, MUSICA E CONTROLES', '(TECLADO E JOYSTICK).']],
+        street: ['RUA 3X3', 0xff9a4d, ['MEIA QUADRA DE ASFALTO,', 'UMA CESTA SO, 3 CONTRA 3.']],
+        allstar: ['ESTRELAS', 0xffd23a, ['TORNEIO DE 3 PONTOS, DE', 'ENTERRADAS E O JOGO DAS ESTRELAS.']],
+        training: ['TREINO E DESAFIOS', 0x6dff6d, ['LICOES DE LEITURA DE JOGO', 'E DESAFIOS DAS LENDAS.']],
+        practice: ['TREINO LIVRE', 0x6dff6d, ['A QUADRA E SO SUA: ARREMESSE,', 'DRIBLE E TREINE AS JOGADAS.']],
+        account: ['TROCAR DE CONTA', 0xb8b0d0, ['ENTRA COM OUTRO APELIDO', '(CADA UM COM SUAS MOEDAS).']],
+        version: ['ARMADOR 64', 0xff9a4d, ['A VERSAO 3D DO JOGO', '(ABRE A OUTRA PAGINA).']],
+        back: ['VOLTAR', 0xb8b0d0, ['VOLTA PARA O MENU PRINCIPAL.']],
+        controls: ['CONTROLES', 0x3ad6ff, ['VEJA E PERSONALIZE OS BOTOES', 'DO TECLADO E DO JOYSTICK.']],
+        sound: ['EFEITOS DE SOM', 0x3ad6ff, ['LIGA OU DESLIGA OS EFEITOS', '(ATALHO: TECLA M).']],
+        music: ['MUSICA', 0x3ad6ff, ['LIGA OU DESLIGA A MUSICA.']],
+      };
+      const box = this.add.graphics().setScrollFactor(0).setDepth(5001);
+      const title = T(250, 104, '', { origin: [0, 0], scale: 2 });
+      const lines = [0, 1, 2].map((k) => T(250, 130 + k * 13, '', { origin: [0, 0], color: 0xd8d0ee }));
+      const hint = T(250, 224, '', { origin: [0, 0] });
+      const show = () => {
+        const a = acts[m.index];
+        const [name, color, txt] = INFO[a] || [items[m.index].label, 0xd8d0ee, []];
+        box.clear();
+        drawPanel(box, 238, 94, 226, 146, color);
+        box.fillStyle(color, 0.14).fillRect(242, 100, 218, 22);
+        title.setText(name).setColor(color);
+        lines.forEach((l, k) => l.setText(txt[k] || ''));
+        hint.setText(a === 'back' ? 'ENTER: VOLTAR' : 'ENTER: ENTRAR').setColor(color);
+      };
+      const set0 = m.set.bind(m);
+      m.set = (i) => {
+        set0(i);
+        show();
+      };
+      show();
+    }
     this.children.list.forEach((o) => (o.type === 'BitmapText' || o.type === 'Text') && o.setScrollFactor(0));
     T(W / 2, 250, this.mode !== 'menu' ? 'SETAS ESCOLHEM    ENTER / A CONFIRMA    ESC / B VOLTA' : 'SETAS / WASD ESCOLHE    ENTER CONFIRMA', { color: 0x7a7290 });
 
