@@ -3072,7 +3072,13 @@ export default class GameScene extends Phaser.Scene {
       } else if (s.foul && this.state === 'live') {
         // errou com falta: lances livres (Sobrevivência: sem lance livre, a posse recomeça)
         this.pendingShot = null;
-        if (this.survival) return this.survivalRestart('Falta! A posse recomeca');
+        if (this.survival) {
+          // a bola ainda vai "espirrar" do aro logo depois deste aviso: recomeça só no próximo quadro
+          // (antes a posse recomeçava, a bola espirrava das mãos e a defesa pegava o rebote = vida perdida)
+          this.state = 'intro';
+          this.time.delayedCall(0, () => this.survivalRestart('Falta! A posse recomeca'));
+          return;
+        }
         this.startFreeThrows(s.shooter, s.foul, `Falta no arremesso: ${s.foul} lances livres`);
       }
     });
