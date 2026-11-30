@@ -7,12 +7,13 @@
 //   - itens:         profile.team_best["@item:<id>"] = quantos você tem
 // =====================================================================
 // preços: tênis e munhequeira 5 mil (normais) / 10 mil (especiais, duas cores); bolas de 20 mil
-// subindo 10 mil; quadra e uniforme de 50 mil subindo 20 mil. (a lista já vem do mais barato)
+// subindo 10 mil; capacetes de 30 mil subindo 10 mil; quadra e uniforme de 50 mil subindo 20 mil. (a lista já vem do mais barato)
 const K = 1000;
 
 export const SKIN_CATS = [
   { id: 'tenis', name: 'TENIS' },
   { id: 'banda', name: 'MUNHEQUEIRA E FAIXA' },
+  { id: 'capacete', name: 'CAPACETE' },
   { id: 'bola', name: 'BOLA' },
   { id: 'quadra', name: 'QUADRA' },
   { id: 'uniforme', name: 'UNIFORME' },
@@ -45,14 +46,24 @@ export const SKINS = [
   { id: 'banda_fogo', cat: 'banda', n: 8, name: 'MUNHEQUEIRA FOGO', price: 10 * K, color: '#e0302a', color2: '#ff9a1f' },
   { id: 'banda_gelo', cat: 'banda', n: 9, name: 'MUNHEQUEIRA GELO', price: 10 * K, color: '#9ee6ff', color2: '#f4f4f4' },
 
-  { id: 'bola_rua', cat: 'bola', n: 2, name: 'BOLA DE RUA', price: 20 * K, pal: { a: '#8c8c8c', b: '#666666', edge: '#2e2e2e', seam: '#222222', shine: '#d0d0d0' } },
-  { id: 'bola_rosa', cat: 'bola', n: 4, name: 'BOLA ROSA', price: 30 * K, pal: { a: '#ff7bc8', b: '#d94a9c', edge: '#6a1a48', seam: '#4a1032', shine: '#ffd0ea' } },
-  { id: 'bola_neon', cat: 'bola', n: 5, name: 'BOLA NEON', price: 40 * K, pal: { a: '#a8ff3a', b: '#6fd11a', edge: '#2a5a08', seam: '#151515', shine: '#eaffc0' } },
-  { id: 'bola_gelo', cat: 'bola', n: 6, name: 'BOLA DE GELO', price: 50 * K, pal: { a: '#bdf0ff', b: '#7cc8e8', edge: '#2a5a7a', seam: '#ffffff', shine: '#ffffff' } },
-  { id: 'bola_aba', cat: 'bola', n: 3, name: 'BOLA ABA', price: 60 * K, pal: { a: '#e0302a', b: '#2a52c9', edge: '#1a1a3a', seam: '#f4f4f4', shine: '#ffffff' } },
-  { id: 'bola_fogo', cat: 'bola', n: 7, name: 'BOLA DE FOGO', price: 70 * K, pal: { a: '#ff7a1f', b: '#e0302a', edge: '#5a1008', seam: '#ffe14d', shine: '#fff2b0' } },
-  { id: 'bola_preta_ouro', cat: 'bola', n: 8, name: 'BOLA PRETA E DOURADA', price: 80 * K, pal: { a: '#2a2a2e', b: '#151518', edge: '#000000', seam: '#e8b923', shine: '#8a8a90' } },
-  { id: 'bola_dourada', cat: 'bola', n: 1, name: 'BOLA DOURADA', price: 90 * K, pal: { a: '#f5cf4a', b: '#c9971c', edge: '#7a5a0c', seam: '#6b4a08', shine: '#fff2b0' } },
+  { id: 'cap_obra', cat: 'capacete', n: 1, name: 'CAPACETE DE OBRA', price: 30 * K, helmet: { kind: 'obra', a: '#f5c518', b: '#d9a400' } },
+  { id: 'cap_bombeiro', cat: 'capacete', n: 2, name: 'CAPACETE DE BOMBEIRO', price: 40 * K, helmet: { kind: 'bombeiro', a: '#d42a22', b: '#a81c16', v: '#e8b923' } },
+  { id: 'cap_americano', cat: 'capacete', n: 3, name: 'FUTEBOL AMERICANO (CORES DO TIME)', price: 50 * K, helmet: { kind: 'americano', a: 'time', b: 'time', v: '#b0b4bc' } },
+  { id: 'cap_americano_ouro', cat: 'capacete', n: 4, name: 'FUTEBOL AMERICANO DOURADO', price: 60 * K, helmet: { kind: 'americano', a: '#e8b923', b: '#ffffff', v: '#3a3a40' } },
+  { id: 'cap_f1_verm', cat: 'capacete', n: 5, name: 'FORMULA 1 VERMELHO', price: 70 * K, helmet: { kind: 'f1', a: '#e0302a', b: '#ffffff', v: '#151520' } },
+  { id: 'cap_f1_prata', cat: 'capacete', n: 6, name: 'FORMULA 1 PRATA', price: 80 * K, helmet: { kind: 'f1', a: '#c8ccd4', b: '#16b8a8', v: '#151520' } },
+  { id: 'cap_viking', cat: 'capacete', n: 7, name: 'CAPACETE VIKING', price: 90 * K, helmet: { kind: 'viking', a: '#8a8f99', b: '#6b4a20', v: '#f0e6c8' } },
+  { id: 'cap_cavaleiro', cat: 'capacete', n: 8, name: 'ELMO DE CAVALEIRO', price: 100 * K, helmet: { kind: 'cavaleiro', a: '#c8ccd4', b: '#e0302a', v: '#151520' } },
+  { id: 'cap_astronauta', cat: 'capacete', n: 9, name: 'CAPACETE DE ASTRONAUTA', price: 110 * K, helmet: { kind: 'astronauta', a: '#f4f4f4', b: '#2a62e0', v: '#e8b923' } },
+
+  { id: 'bola_rua', fx: { c: ['#9a9a9a', '#cfcfcf'], n: 5 }, cat: 'bola', n: 2, name: 'BOLA DE RUA', price: 20 * K, pal: { a: '#8c8c8c', b: '#666666', edge: '#2e2e2e', seam: '#222222', shine: '#d0d0d0' } },
+  { id: 'bola_rosa', fx: { c: ['#ff7bc8', '#ffd0ea', '#ff4fb8'], ring: '#ff7bc8', n: 6 }, cat: 'bola', n: 4, name: 'BOLA ROSA', price: 30 * K, pal: { a: '#ff7bc8', b: '#d94a9c', edge: '#6a1a48', seam: '#4a1032', shine: '#ffd0ea' } },
+  { id: 'bola_neon', fx: { c: ['#a8ff3a', '#eaffc0'], ring: '#a8ff3a', n: 6 }, cat: 'bola', n: 5, name: 'BOLA NEON', price: 40 * K, pal: { a: '#a8ff3a', b: '#6fd11a', edge: '#2a5a08', seam: '#151515', shine: '#eaffc0' } },
+  { id: 'bola_gelo', fx: { c: ['#ffffff', '#bdf0ff', '#7cc8e8'], ring: '#bdf0ff', n: 9 }, cat: 'bola', n: 6, name: 'BOLA DE GELO', price: 50 * K, pal: { a: '#bdf0ff', b: '#7cc8e8', edge: '#2a5a7a', seam: '#ffffff', shine: '#ffffff' } },
+  { id: 'bola_aba', fx: { c: ['#e0302a', '#2a52c9', '#ffffff'], n: 8 }, cat: 'bola', n: 3, name: 'BOLA ABA', price: 60 * K, pal: { a: '#e0302a', b: '#2a52c9', edge: '#1a1a3a', seam: '#f4f4f4', shine: '#ffffff' } },
+  { id: 'bola_fogo', fx: { c: ['#ffe14d', '#ff9a1f', '#e0302a'], ring: '#ff7a1f', n: 10, up: true }, cat: 'bola', n: 7, name: 'BOLA DE FOGO', price: 70 * K, pal: { a: '#ff7a1f', b: '#e0302a', edge: '#5a1008', seam: '#ffe14d', shine: '#fff2b0' } },
+  { id: 'bola_preta_ouro', fx: { c: ['#e8b923', '#fff2b0'], ring: '#e8b923', n: 8 }, cat: 'bola', n: 8, name: 'BOLA PRETA E DOURADA', price: 80 * K, pal: { a: '#2a2a2e', b: '#151518', edge: '#000000', seam: '#e8b923', shine: '#8a8a90' } },
+  { id: 'bola_dourada', fx: { c: ['#fff2b0', '#f5cf4a', '#ffffff'], ring: '#f5cf4a', n: 10, up: true }, cat: 'bola', n: 1, name: 'BOLA DOURADA', price: 90 * K, pal: { a: '#f5cf4a', b: '#c9971c', edge: '#7a5a0c', seam: '#6b4a08', shine: '#fff2b0' } },
 
   {
     id: 'quadra_escura', cat: 'quadra', n: 1, name: 'QUADRA ESCURA', price: 50 * K,

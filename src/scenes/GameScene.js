@@ -10,6 +10,7 @@ import { makeSkills, SHOT_PROFILES } from '../game/skills.js';
 import { benchOf } from '../data/teams.js';
 import { generatePlayerTexture, generateBallTex, generateCourtTex } from '../art/sprites.js';
 import { cosmeticsOf, uniformColors, useItems, ITEMS } from '../game/shop.js';
+import { ballFx } from '../game/ballfx.js';
 import { saveProfile } from '../net/backend.js';
 import { BADGES } from '../data/badges.js';
 import { LESSONS, CHALLENGES, MECHANICS, saveResult } from '../data/training.js';
@@ -155,11 +156,11 @@ export default class GameScene extends Phaser.Scene {
       : this.awayTeam.colors;
     this.cosTex = (side, team, info, i, bench = false, legend = false) => {
       const uni = this.cos.uniforme;
-      const pgx = !bench && i === 0 && (this.cos.tenis || this.cos.banda);
+      const pgx = !bench && i === 0 && (this.cos.tenis || this.cos.banda || this.cos.capacete);
       if (side !== 'home' || (!uni && !pgx)) return null;
       let colors = uni ? uniformColors(team, uni.uni) : team.colors;
-      if (pgx) colors = { ...colors, ...(this.cos.tenis ? { shoes: this.cos.tenis.color, shoes2: this.cos.tenis.color2 } : {}), ...(this.cos.banda ? { band: this.cos.banda.color, band2: this.cos.banda.color2 } : {}) };
-      const key = `cos_${team.id}_${bench ? 'b' : 'p'}${i}_${uni ? uni.id : '-'}_${pgx ? `${this.cos.tenis ? this.cos.tenis.id : '-'}${this.cos.banda ? this.cos.banda.id : '-'}` : ''}_${legend ? info.id : ''}`;
+      if (pgx) colors = { ...colors, ...(this.cos.tenis ? { shoes: this.cos.tenis.color, shoes2: this.cos.tenis.color2 } : {}), ...(this.cos.banda ? { band: this.cos.banda.color, band2: this.cos.banda.color2 } : {}), ...(this.cos.capacete ? { helmet: this.cos.capacete.helmet } : {}) };
+      const key = `cos_${team.id}_${bench ? 'b' : 'p'}${i}_${uni ? uni.id : '-'}_${pgx ? `${this.cos.tenis ? this.cos.tenis.id : '-'}${this.cos.banda ? this.cos.banda.id : '-'}${this.cos.capacete ? this.cos.capacete.id : '-'}` : ''}_${legend ? info.id : ''}`;
       if (!this.textures.exists(key)) generatePlayerTexture(this, key, colors, info.cm, info.skin ?? i * 3 + 1, info.hair ?? i + 2, legend || info.skin == null ? info.name : null);
       return key;
     };
@@ -3080,6 +3081,7 @@ export default class GameScene extends Phaser.Scene {
   wireBallEvents() {
     const b = this.ball;
     b.on('bounce', (holder) => {
+      if (this.cos.bola && this.cos.bola.fx) ballFx(this, b.x, b.y, this.cos.bola.fx, { depth: b.y + 0.4, small: !!holder });
       if (holder === this.user) sfx.play('bounce', 0.8);
       else if (holder) sfx.play('bounce', 0.25);
       else sfx.play('bounce', Math.min(1, 0.3 + Math.abs(b.vz) / 120));

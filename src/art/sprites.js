@@ -101,6 +101,74 @@ function rng(seed) {
   };
 }
 
+// ------------------------------------------------------------- capacetes (loja)
+// h = { kind, a: cor principal, b: detalhe, v: viseira/grade } · a/b = 'time' usa as cores do uniforme
+function drawHelmet(r, pal, b, back) {
+  const h = pal.helmet;
+  const A = h.a === 'time' ? pal.jersey : h.a;
+  const B = h.b === 'time' ? pal.trim : h.b;
+  const V = h.v;
+  const y = (n) => n + b;
+  switch (h.kind) {
+    case 'obra': // capacete de obra / bombeiro: casco + aba larga
+    case 'bombeiro':
+      r(6, y(1), 4, 1, A);
+      r(5, y(2), 6, 2, A);
+      r(h.kind === 'bombeiro' ? 3 : 4, y(4), h.kind === 'bombeiro' ? 10 : 8, 1, A);
+      r(7, y(1), 2, 3, B);
+      if (h.kind === 'bombeiro' && !back) r(7, y(2), 2, 2, V);
+      break;
+    case 'americano': // casco com listra e grade na frente
+      r(6, y(1), 4, 1, A);
+      r(4, y(2), 8, 3, A);
+      if (back) r(4, y(5), 8, 3, A);
+      else {
+        r(4, y(5), 1, 3, A);
+        r(11, y(5), 1, 3, A);
+        r(5, y(7), 6, 1, V);
+        r(5, y(5), 1, 3, V);
+        r(10, y(5), 1, 3, V);
+        r(7, y(8), 2, 1, V);
+      }
+      r(7, y(1), 2, 4, B);
+      break;
+    case 'f1': // fechado, viseira escura
+      r(6, y(1), 4, 1, A);
+      r(4, y(2), 8, 7, A);
+      r(4, y(3), 8, 1, B);
+      if (!back) r(5, y(5), 6, 2, V);
+      break;
+    case 'cavaleiro': // fechado prateado, fenda dos olhos e penacho
+      r(7, y(0), 2, 2, B);
+      r(5, y(1), 6, 1, A);
+      r(4, y(2), 8, 7, A);
+      if (!back) {
+        r(5, y(6), 6, 1, V);
+        r(7, y(7), 2, 2, V);
+      }
+      break;
+    case 'viking': // casco de metal com chifres
+      r(6, y(1), 4, 1, A);
+      r(5, y(2), 6, 2, A);
+      r(5, y(4), 6, 1, B);
+      r(3, y(0), 1, 2, V);
+      r(4, y(2), 1, 2, V);
+      r(12, y(0), 1, 2, V);
+      r(11, y(2), 1, 2, V);
+      break;
+    case 'astronauta': // bolha branca com viseira dourada
+      r(5, y(0), 6, 1, A);
+      r(4, y(1), 8, 1, A);
+      r(3, y(2), 10, 7, A);
+      r(4, y(9), 8, 1, A);
+      if (!back) r(5, y(3), 6, 4, V);
+      r(5, y(8), 6, 1, B);
+      break;
+    default:
+      break;
+  }
+}
+
 // ------------------------------------------------------------- jogadores
 const POSES = [
   { bob: 0, lLift: 0, rLift: 0, lArm: 0, rArm: 0 },  // parado
@@ -135,7 +203,8 @@ function drawPlayerFrame(ctx, ox, pal, skin, hair, view, pose, hp) {
   }
   r(7, 9 + b, 2, 1, skin);
   // (loja) faixa na cabeça
-  if (pal.band) for (let k = 0; k < 6; k++) r(5 + k, 4 + b, 1, 1, pal.band2 && k % 2 ? pal.band2 : pal.band);
+  if (pal.band && !pal.helmet) for (let k = 0; k < 6; k++) r(5 + k, 4 + b, 1, 1, pal.band2 && k % 2 ? pal.band2 : pal.band);
+  if (pal.helmet) drawHelmet(r, pal, b, back);
 
   // Camisa (mais comprida nos altos)
   const wide = hp >= 4 ? 1 : 0; // grandalhões têm ombros mais largos

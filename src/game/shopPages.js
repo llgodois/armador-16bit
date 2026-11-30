@@ -3,7 +3,82 @@
 import { VIEW } from '../config.js';
 import { sfx } from '../audio/sfx.js';
 import { saveProfile } from '../net/backend.js';
-import { SKINS, SKIN_CATS, ITEMS, ownsSkin, equippedN, itemCount, buySkin, equip, buyItem } from './shop.js';
+import { SKINS, SKIN_CATS, ITEMS, ownsSkin, equippedN, equippedSkin, itemCount, buySkin, equip, buyItem, uniformColors } from './shop.js';
+import { generatePlayerTexture, generateBallTex, generateCourtTex } from '../art/sprites.js';
+import { drawPanel } from '../ui/widgets.js';
+import { ballFx } from './ballfx.js';
+
+// time "neutro" da prévia (o uniforme alternativo sai destas cores)
+const PREVIEW_TEAM = { id: 'prev', colors: { jersey: '#2a62e0', dark: '#1a3f99', trim: '#f4f4f4', shorts: '#2a62e0', shoes: '#f4f4f4' } };
+
+// Prévia da skin em que o cursor está (com as outras skins em uso junto): jogador de frente e de costas,
+// a bola quicando com o efeito, ou a quadra em miniatura.
+function makePreview(sc, x, y, w, h) {
+  const p = sc.profile;
+  drawPanel(sc.g, x, y, w, h, 0x3ad6ff);
+  sc.T(x + w / 2, y + 6, 'PREVIA', { origin: [0.5, 0], color: 0x7a7290 });
+  let objs = [];
+  let timer = null;
+  const clear = () => {
+    objs.forEach((o) => o.destroy());
+    objs = [];
+    if (timer) timer.remove();
+    timer = null;
+  };
+  return (skin) => {
+    clear();
+    if (!skin) return;
+    const cx = x + w / 2;
+    const pick = (cat) => (skin.cat === cat ? skin : equippedSkin(p, cat));
+    if (skin.cat === 'bola') {
+      const key = `ball_${skin.id}`;
+      if (!sc.textures.exists(key)) generateBallTex(sc, key, skin.pal);
+      const floor = y + h - 30;
+      const shadow = sc.add.ellipse(cx, floor + 4, 22, 6, 0x000000, 0.35).setDepth(20);
+      const ball = sc.add.image(cx, floor - 50, key).setScale(4).setDepth(21);
+      objs.push(shadow, ball);
+      const hop = () => {
+        sc.tweens.add({
+          targets: ball,
+          y: floor,
+          duration: 420,
+          ease: 'Quad.easeIn',
+          onComplete: () => {
+            if (!ball.active) return;
+            ballFx(sc, cx, floor + 6, skin.fx, { scale: 3, depth: 22 });
+            sc.tweens.add({ targets: ball, y: floor - 50, duration: 420, ease: 'Quad.easeOut', onComplete: () => ball.active && hop() });
+          },
+        });
+      };
+      hop();
+      return;
+    }
+    if (skin.cat === 'quadra') {
+      const key = `court_${skin.id}`;
+      if (!sc.textures.exists(key)) generateCourtTex(sc, key, skin.pal);
+      const img = sc.add.image(cx, y + h / 2 + 6, key).setDepth(20);
+      img.setScale(Math.min((w - 12) / img.width, (h - 24) / img.height));
+      objs.push(img);
+      return;
+    }
+    // jogador com tênis / faixa / capacete / uniforme
+    const uni = pick('uniforme');
+    const ten = pick('tenis');
+    const ban = pick('banda');
+    const cap = pick('capacete');
+    let colors = uni ? uniformColors(PREVIEW_TEAM, uni.uni) : PREVIEW_TEAM.colors;
+    colors = { ...colors, ...(ten ? { shoes: ten.color, shoes2: ten.color2 } : {}), ...(ban ? { band: ban.color, band2: ban.color2 } : {}), ...(cap ? { helmet: cap.helmet } : {}) };
+    const key = `prev_${uni ? uni.id : '-'}_${ten ? ten.id : '-'}_${ban ? ban.id : '-'}_${cap ? cap.id : '-'}`;
+    if (!sc.textures.exists(key)) generatePlayerTexture(sc, key, colors, 198, 1, 2);
+    const front = sc.add.image(cx - 26, y + h / 2 + 8, key, 0).setScale(3).setDepth(20);
+    const backV = sc.add.image(cx + 26, y + h / 2 + 8, key, 6).setScale(3).setDepth(20);
+    objs.push(front, backV);
+    // correndo de frente (mostra o tênis em movimento)
+    let f = 0;
+    timer = sc.time.addEvent({ delay: 110, loop: true, callback: () => front.active && front.setFrame([1, 2, 3, 4][f++ % 4]) });
+  };
+}
+
 
 const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
@@ -21,7 +96,9 @@ export function pageShop(sc) {
   sc.T(20, 30, `< ESQ/DIR: ${tab === 'skins' ? '[SKINS]  ITENS' : 'SKINS  [ITENS]'} >`, { color: 0x7a7290 });
   const ROWS = 14;
   const rows = [];
-  for (let k = 0; k < ROWS; k++) rows.push([sc.T(20, 44 + k * 12, ''), sc.T(W - 20, 44 + k * 12, '', { origin: [1, 0] })]);
+  const PX = tab === 'skins' ? 150 : 20; // na aba de skins a prévia ocupa a direita
+  for (let k = 0; k < ROWS; k++) rows.push([sc.T(20, 44 + k * 12, ''), sc.T(W - PX, 44 + k * 12, '', { origin: [1, 0] })]);
+  const preview = tab === 'skins' ? makePreview(sc, W - 140, 42, 128, 170) : null;
   const msg = sc.T(W / 2, VIEW.H - 42, '', { origin: [0.5, 0] });
   sc.T(20, VIEW.H - 30, tab === 'skins' ? 'ENTER: COMPRA / USA / TIRA   ESC VOLTA' : 'ENTER: COMPRA 1 (USE NO COMPETITIVO COM ITENS)   ESC VOLTA', { color: 0xb8b0d0 });
   // lista: cabeçalhos de categoria + skins (ou só os itens)
@@ -38,6 +115,7 @@ export function pageShop(sc) {
   sc.shopMsg = null;
   const draw = () => {
     const idx = sel[at];
+    if (preview) preview(list[idx].skin);
     const start = Math.max(0, Math.min(list.length - ROWS, idx - 6));
     rows.forEach(([l, r], k) => {
       const e = list[start + k];
