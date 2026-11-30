@@ -38,8 +38,8 @@ export function settings64(gs) {
       },
     );
   }
-  list.push(
-    {
+  // vibração: só no 64
+  if (gs && gs.camModes) list.push({
       id: 'rumble',
       label: () => `VIBRACAO: ${rumbleOn() ? 'LIGADA' : 'DESLIGADA'}`,
       act: () => {
@@ -49,7 +49,8 @@ export function settings64(gs) {
           /* sem storage */
         }
       },
-    },
+    });
+  list.push(
     { id: 'sound', label: () => (sfx.muted ? 'SOM: DESLIGADO' : 'SOM: LIGADO'), act: () => sfx.toggleMute() },
     { id: 'music', label: () => (sfx.musicMuted ? 'MUSICA: DESLIGADA' : 'MUSICA: LIGADA'), act: () => sfx.toggleMusic() },
   );

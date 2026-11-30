@@ -202,7 +202,7 @@ export default class HUDScene extends Phaser.Scene {
       this.playText.setText(this.contestText || '').setColor(0x6dff6d);
     }
     if (g.survival) {
-      this.foulText.setText(`RANKING ${g.stats.fgm + g.stats.ast}`);
+      this.foulText.setText(`RANKING ${g.stats.fgm + g.stats.ast + (g.survBonus || 0)}`);
       if (THEME.modern) {
         // versão 3D: vidas como bolinhas verdes (vazias = vidas perdidas)
         this.gameClock.setText('');

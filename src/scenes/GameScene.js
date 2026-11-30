@@ -26,7 +26,7 @@ import PixelText from '../ui/PixelText.js';
 import { sfx } from '../audio/sfx.js';
 import {
   onUserCatch, userOffense64, driveContact, windowMult, wantsPost, onOffensiveRebound,
-  handContest, stealTiming, stealCue, blockingFoul, reachZ64, tipOut, remapButtons64, lbSelect64, defense64, chooseDoubler64, dribble64, passMods64, dribbleBurst64, dribbleCd64, rightStick64, deghostPad64, ankleFall64, recovering64, ankleOutcome64, jumpPass64,
+  handContest, stealTiming, stealCue, blockingFoul, reachZ64, tipOut, remapButtons64, lbSelect64, defense64, chooseDoubler64, dribble64, passMods64, dribbleBurst64, dribbleCd64, rightStick64, deghostPad64, ankleFall64, recovering64, ankleOutcome64, jumpPass64, giveAndGo,
 } from '../game/mech64.js';
 import {
   clamp, closestOnSegment, courtDist, curve, distToBasket, inBackcourt, isLayupZone, isThree, lerp, rand,
@@ -98,6 +98,8 @@ export default class GameScene extends Phaser.Scene {
     this.prac = { poss: 0, scored: 0, pts: 0, playTry: 0, playMade: 0, possPts: 0, playThis: false };
     // COMPETITIVO (Sobrevivência): só posses de ataque, 3 vidas
     this.survival = !!setup.survival;
+    // Competitivo ESTILO (submodo do 16-bit; no 64 é sempre assim): vida volta com o estilo + desafio
+    this.survStyle = !!setup.survStyle;
     this.lives = 3;
     this.survStreak = 0; // (só no 64) sequência do estilo do armador que devolve vida
     this.survBonus = 0; // (só no 64) pontos de ranking do desafio de estilo
@@ -933,11 +935,15 @@ export default class GameScene extends Phaser.Scene {
       this.btn[name] = { isDown, just: kJust || (padDown && !prev), up: kUp || (!padDown && prev && !isDown) };
       this.prevBtn[name] = padDown;
     }
-    this.pad = pad;
+    // desconta o analógico que o LT/RT mexe sozinho (controle com folga) — nas duas versões
+    this.pad = deghostPad64(this, pad);
     if (this.v64) {
-      this.pad = deghostPad64(this, pad); // (64) desconta o analógico que o LT/RT mexe sozinho
       remapButtons64(this); // LT = proteger · LB segurado = visão · LB toque = bloqueio
       this.readProStick(this.pad);
+    } else if (this.ball) {
+      // 16-bit: tabela (passou e apertou A de novo sem a bola: o colega devolve) — no 64 vem do remap
+      const u = this.user;
+      giveAndGo(this, !!u && !this.userOnDefense && this.ball.holder === u && this.ball.state === 'held');
     }
   }
 
@@ -1407,7 +1413,7 @@ export default class GameScene extends Phaser.Scene {
   // ---- (só no 64) Sobrevivência: 3 acertos SEGUIDOS do estilo do seu armador devolvem 1 vida (máx. 3)
   //   chutador: cestas de 3 · passador: assistências · infiltrador: bandejas/enterradas
   survStreakHit(kind) {
-    if (!this.v64 || !this.survival || !kind || !this.build || kind !== this.build.id) return;
+    if (!(this.v64 || this.survStyle) || !this.survival || !kind || !this.build || kind !== this.build.id) return;
     // desafio de estilo (a cada 10 posses): fez a jogada do seu estilo nesta posse = +1 no ranking
     if (this.styleChallenge) {
       this.styleChallenge = false;
@@ -1457,7 +1463,7 @@ export default class GameScene extends Phaser.Scene {
     this.state = 'intro';
     this.stateT = 0.9;
     this.events.emit('banner', `POSSE ${this.survPoss + 1}`, `VIDAS: ${this.lives}`, this.lives > 1 ? 0xffe14d : 0xff7b6b, 0.9);
-    if (this.v64) this.startStyleChallenge();
+    if (this.v64 || this.survStyle) this.startStyleChallenge();
   }
 
   // (só no 64) a cada 10 posses vencidas, a seguinte é um DESAFIO DE ESTILO
@@ -1473,7 +1479,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.state === 'done') return;
     this.state = 'done';
     const st = this.stats;
-    const result = { score: st.fgm + st.ast + (this.survBonus || 0), fgm: st.fgm, ast: st.ast, tpm: st.tpm, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, pg: this.pg.info.name, team: this.homeTeam.era ? null : this.homeTeam.id, teamName: this.homeTeam.name };
+    const result = { score: st.fgm + st.ast + (this.survBonus || 0), fgm: st.fgm, ast: st.ast, tpm: st.tpm, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, pg: this.pg.info.name, team: this.homeTeam.id, teamName: this.homeTeam.name };
     this.events.emit('banner', 'FIM!', `${result.score} PONTOS`, 0xffe14d, 1.4);
     sfx.play('buzzer');
     this.time.delayedCall(1500, () => {
@@ -1599,13 +1605,14 @@ export default class GameScene extends Phaser.Scene {
         u.lookAt = this.basket;
         this.regenStamina(dt);
         // (64) A no meio do arremesso: passa no ar (mais arriscado, depende de quem passa)
-        if (this.v64 && this.btn.J.just && !this.inbound && jumpPass64(this, u, ix, iy, moving)) return;
+        // A no meio do arremesso: passa no ar (mais arriscado, depende de quem passa) — nas duas versões
+        if (this.btn.J.just && !this.inbound && jumpPass64(this, u, ix, iy, moving)) return;
         if (!this.btn.K.isDown || this.meterValue >= SHOT.autoRelease) this.releaseUserShot();
         return;
       }
     }
-    // (só no 64) A segurado + Y = PASSE VISTOSO (sem olhar): mais rápido e difícil de ler
-    if (this.v64 && hasBall && this.btn.LOB.just && this.btn.J.isDown && this.passTarget && !this.inbound) {
+    // A segurado + Y = PASSE VISTOSO (sem olhar): mais rápido e difícil de ler
+    if (hasBall && this.btn.LOB.just && this.btn.J.isDown && this.passTarget && !this.inbound) {
       this.iconUsed = true;
       this.jArmed = false;
       this.doPass(u, this.passTarget, { flashy: true });
@@ -1662,7 +1669,7 @@ export default class GameScene extends Phaser.Scene {
       u.hesiT -= dt; // hesitação: freia...
       u.moveDir(0, 0, 0, dt * 4);
     } else if (u.crossTimer > 0) {
-      if (this.v64 && hasBall) dribbleBurst64(this, u, ix, iy, moving, dt); // (64: curto e sem sair da quadra)
+      if (hasBall) dribbleBurst64(this, u, ix, iy, moving, dt); // arranque curto e sem sair da quadra
       else u.moveDir(u.crossDir.x, u.crossDir.y, u.speed * CROSSOVER.burstMult, dt * 3);
     }
     else if (moving) {
@@ -1682,7 +1689,11 @@ export default class GameScene extends Phaser.Scene {
     // L = movimento de drible (crossover, hesitação, giro, size-up), conforme a direção
     // (o giro é um toque duplo: vale mesmo durante a recarga do primeiro movimento)
     const spinTap = this.time.now - (this.lastL || -1e9) < 300 && this.lastMove !== 'spin';
-    if (this.btn.L.just && hasBall && (u.crossCooldown <= 0 || spinTap) && this.stamina >= STAMINA.crossCost * 0.5) this.dribbleMove(ix, iy, moving);
+    if (this.btn.L.just && hasBall && (u.crossCooldown <= 0 || spinTap) && this.stamina >= STAMINA.crossCost * 0.5) {
+      const cd0 = u.crossCooldown;
+      this.dribbleMove(ix, iy, moving);
+      if (u.crossCooldown > cd0) u.crossCooldown *= dribbleCd64(u); // drible bom encadeia mais rápido
+    }
     // (só no 64) Pro Stick: drible/finalização pelo analógico direito
     else if (this.stickMove && hasBall && !this.gathering) {
       const cd0 = u.crossCooldown;
@@ -1840,7 +1851,7 @@ export default class GameScene extends Phaser.Scene {
       if (Math.random() < (base * u.skills.crossAnkle * mult) / d.skills.defense) {
         d.stun = CROSSOVER.ankleStun;
         // (64) quase sempre só desequilibra; cair é raro (e aí a ajuda vem)
-        const fell = !this.v64 || ankleOutcome64(this, d, u);
+        const fell = ankleOutcome64(this, d, u);
         d.stop();
         this.floatText(d.x, d.y - d.headY - 6, fell ? label : 'DESEQUILIBROU', fell ? 0xffe14d : 0xb8e0ff);
         if (fell) {
@@ -1988,7 +1999,7 @@ export default class GameScene extends Phaser.Scene {
       if (Math.random() < (base * u.skills.crossAnkle * comboMult) / d.skills.defense) {
         d.stun = CROSSOVER.ankleStun;
         // (64) quase sempre só desequilibra; cair é raro (e aí a ajuda vem)
-        const fell = !this.v64 || ankleOutcome64(this, d, u);
+        const fell = ankleOutcome64(this, d, u);
         d.stop();
         this.floatText(d.x, d.y - d.headY - 6, fell ? 'QUEBROU!' : 'DESEQUILIBROU', fell ? 0xffe14d : 0xb8e0ff);
         if (fell) {
@@ -2040,7 +2051,7 @@ export default class GameScene extends Phaser.Scene {
     }
     if (opts.bounce) this.ball.bounce = true;
     // (só no 64) passe à frente de quem está correndo; passe longo vira passe cruzado (alto, mais lento)
-    if (this.v64 && from === this.user && !this.inbound) {
+    if (from === this.user && !this.inbound) {
       const pm = passMods64(this, from, to, opts);
       mult *= pm.mult;
       speed *= pm.speed;
@@ -2689,7 +2700,7 @@ export default class GameScene extends Phaser.Scene {
     }
     if (!blocker) {
       for (const d of this.defTeam) {
-        if (d === u || d.stun > 0 || (this.v64 && recovering64(this, d))) continue; // (64: levantando não dá toco)
+        if (d === u || d.stun > 0 || recovering64(this, d)) continue; // levantando não dá toco
         if (Math.hypot(d.x - shooter.x, d.y - shooter.y) < DEFENSE.blockRange && Math.random() < DEFENSE.blockChance * d.skills.defense * d.skills.blockMult * hf(d) * mult) {
           blocker = d;
           break;

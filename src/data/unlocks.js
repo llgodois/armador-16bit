@@ -53,27 +53,53 @@ export function checkChallenges(profile, result) {
 }
 
 // ---------------------------------------------------------------------
-//  TIMES HISTÓRICOS (fora do Arcade): para liberar a versão histórica de uma
-//  franquia, faça pelo menos 20 pontos no Competitivo com o time ATUAL dela.
-//  Se a franquia tiver mais de uma versão histórica, cada uma pede +10.
+//  TIMES HISTÓRICOS (fora do Arcade)
+//   - os históricos LENDÁRIOS (os originais de cada franquia): faça pelo menos 20 pontos no
+//     Competitivo com o time ATUAL da franquia (se houver mais de um, cada um pede +10);
+//   - as épocas A MAIS (do NBA 2K27, com "season"): ESCADINHA — a primeira pede 20 pontos no
+//     Competitivo com o lendário; cada uma seguinte (da mais nova para a mais antiga), 20 pontos
+//     com a época anterior.
 // ---------------------------------------------------------------------
 import { HISTORIC } from './teams.js';
 export const HISTORIC_POINTS = 20;
+export const LADDER_POINTS = 20;
+const originalsOf = (base) => HISTORIC.filter((h) => h.base === base && !h.season).sort((a, b) => b.era - a.era);
+const extrasOf = (base) => HISTORIC.filter((h) => h.base === base && h.season).sort((a, b) => b.era - a.era);
+// o degrau anterior de uma época a mais (o lendário, ou a época a mais anterior)
+export function ladderPrev(team) {
+  if (!team || !team.season) return null;
+  const ex = extrasOf(team.base);
+  const i = ex.indexOf(team);
+  if (i > 0) return ex[i - 1];
+  const og = originalsOf(team.base);
+  return og[og.length - 1] || null;
+}
 export function historicRequirement(team) {
   if (!team || !team.era) return 0;
-  // os históricos originais mantêm a exigência; as épocas a mais do 64 (com "season") vêm depois deles
-  const eras = HISTORIC.filter((h) => h.base === team.base && !h.season).sort((a, b) => b.era - a.era);
-  if (!team.season) return HISTORIC_POINTS + 10 * Math.max(0, eras.indexOf(team));
-  const extra = HISTORIC.filter((h) => h.base === team.base && h.season).sort((a, b) => b.era - a.era);
-  return HISTORIC_POINTS + 10 * (eras.length + Math.max(0, extra.indexOf(team)));
+  if (team.season) return LADDER_POINTS;
+  return HISTORIC_POINTS + 10 * Math.max(0, originalsOf(team.base).indexOf(team));
 }
-export const teamBest = (profile, frId) => ((profile && profile.team_best) || {})[frId] || 0;
-export const isTeamUnlocked = (profile, team) => !team || !team.era || teamBest(profile, team.base) >= historicRequirement(team);
+export const teamBest = (profile, id) => ((profile && profile.team_best) || {})[id] || 0;
+export function isTeamUnlocked(profile, team) {
+  if (!team || !team.era) return true;
+  if (!team.season) return teamBest(profile, team.base) >= historicRequirement(team);
+  const prev = ladderPrev(team);
+  if (!prev) return teamBest(profile, team.base) >= HISTORIC_POINTS;
+  return isTeamUnlocked(profile, prev) && teamBest(profile, prev.id) >= LADDER_POINTS;
+}
+// o que falta para liberar (texto curto para a tela de escolha)
+export function lockText(team) {
+  if (!team || !team.era) return '';
+  if (!team.season) return `${historicRequirement(team)} PTS COM O ATUAL`;
+  const prev = ladderPrev(team);
+  return prev ? `${LADDER_POINTS} PTS COM ${prev.name.toUpperCase()}` : `${HISTORIC_POINTS} PTS COM O ATUAL`;
+}
 
-// Fim de uma partida do Competitivo com um time ATUAL: guarda o recorde e diz quais históricos liberou.
-export function recordTeamScore(profile, frId, score) {
-  if (!profile || !frId) return [];
+// Fim de uma partida do Competitivo (time atual OU histórico): guarda o recorde daquele time e
+// diz quais históricos liberou.
+export function recordTeamScore(profile, teamId, score) {
+  if (!profile || !teamId) return [];
   const before = { ...(profile.team_best || {}) };
-  profile.team_best = { ...before, [frId]: Math.max(before[frId] || 0, score) };
-  return HISTORIC.filter((h) => h.base === frId && !isTeamUnlocked({ team_best: before }, h) && isTeamUnlocked(profile, h));
+  profile.team_best = { ...before, [teamId]: Math.max(before[teamId] || 0, score) };
+  return HISTORIC.filter((h) => !isTeamUnlocked({ team_best: before }, h) && isTeamUnlocked(profile, h));
 }

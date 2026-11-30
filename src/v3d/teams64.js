@@ -39,5 +39,4 @@ export function installRoster64() {
   }
 }
 
-// todas as versões históricas de uma franquia, da mais nova para a mais antiga
-export const historicsOf = (frId) => HISTORIC.filter((h) => h.base === frId).sort((a, b) => b.era - a.era);
+export { historicsOf } from '../game/eras.js';

@@ -744,7 +744,7 @@ function watchScreen(g) {
 // ------------------------------------------------------------------ tabela (give-and-go)
 // Passou para um colega e apertou A de novo (sem a bola) em até 3 s: ele devolve na hora,
 // à frente de você se estiver correndo.
-function giveAndGo(g, hasBall) {
+export function giveAndGo(g, hasBall) {
   const u = g.user;
   const b = g.ball;
   const now = g.time.now;

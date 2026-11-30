@@ -15,7 +15,17 @@ import RemapScene from './scenes/RemapScene.js';
 import GameOverScene from './scenes/GameOverScene.js';
 import LoginScene from './scenes/LoginScene.js';
 import CompetitiveScene from './scenes/CompetitiveScene.js';
-import { installPadBridge } from './ui/padBridge.js';
+import { installPadBridge64, installErrorBox } from './v3d/padBridge64.js';
+import { installLoginPad } from './v3d/loginpad64.js';
+import { installGamepadFix, installHudFix } from './game/robust.js';
+import { installRoster64 } from './v3d/teams64.js';
+import { installEraSelect } from './game/eras.js';
+
+// correções e elencos compartilhados com o 64 (antes de criar o jogo)
+installGamepadFix();
+installHudFix(HUDScene);
+installRoster64(); // elencos 2026-27, atributos do 2K27 e históricos a mais
+installEraSelect(SelectScene); // várias épocas por franquia na escolha do time
 
 // Maior zoom INTEIRO que cabe na janela: pixels sempre nítidos (1px = NxN).
 function integerZoom() {
@@ -45,8 +55,11 @@ const game = new Phaser.Game({
 });
 
 window.addEventListener('resize', () => game.scale.setZoom(integerZoom()));
-// controle navega todos os menus (na partida, a GameScene lê o controle direto)
-installPadBridge(game);
+// controle navega todos os menus (na partida, a GameScene lê o controle direto); tolerante a
+// analógico com folga, gatilho que mexe o analógico e botão preso
+installPadBridge64(game);
+installLoginPad(game); // o controle navega nos campos e botões do login
+installErrorBox(); // erro aparece na tela em vez de só travar
 // segurança: os campos de texto do login só existem na tela de login
 game.events.on('step', () => {
   const ov = document.getElementById('login-ov');

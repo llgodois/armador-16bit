@@ -132,13 +132,18 @@ export async function submitScore(entry) {
   return true;
 }
 
-export async function topScores(limit = 10) {
+// mode: 'estilo' | 'classico' | null (16-bit: o Competitivo ESTILO tem ranking próprio, marcado no campo pg)
+const STYLE_TAG = ' | ESTILO';
+export async function topScores(limit = 10, mode = null) {
+  const f = mode === 'estilo' ? '&pg=like.*%7C%20ESTILO' : mode === 'classico' ? '&pg=not.like.*%7C%20ESTILO' : '';
   if (isOnline()) {
     try {
-      return await rest(`${T.scores}?select=name,score,baskets,assists,pg,created_at&order=score.desc,created_at.asc&limit=${limit}`);
+      return await rest(`${T.scores}?select=name,score,baskets,assists,pg,created_at&order=score.desc,created_at.asc&limit=${limit}${f}`);
     } catch {
       return null;
     }
   }
-  return readLS(LOCAL_RANKING, []).slice(0, limit);
+  const all = readLS(LOCAL_RANKING, []);
+  const tagged = (r) => String(r.pg || '').endsWith(STYLE_TAG);
+  return (mode === 'estilo' ? all.filter(tagged) : mode === 'classico' ? all.filter((r) => !tagged(r)) : all).slice(0, limit);
 }

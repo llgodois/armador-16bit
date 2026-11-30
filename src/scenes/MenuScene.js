@@ -107,7 +107,7 @@ export default class MenuScene extends Phaser.Scene {
       { id: 'subs', label: 'SUBSTITUICOES' },
       { id: 'timeout', label: `TEMPO TECNICO (${this.gs.timeouts})` },
       // (64: câmera, medidor, botões, vibração, som e controles ficam em CONFIGURACOES)
-      cams ? { id: 'settings', label: 'CONFIGURACOES', color: 0x3ad6ff } : { id: 'controls', label: 'CONTROLES' },
+      { id: 'settings', label: 'CONFIGURACOES', color: 0x3ad6ff },
       { id: 'restart', label: 'REINICIAR PARTIDA' },
       { id: 'quit', label: 'SAIR PARA O TITULO', color: 0xff7b6b },
     ];

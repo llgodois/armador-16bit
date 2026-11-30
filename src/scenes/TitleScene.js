@@ -56,7 +56,7 @@ export default class TitleScene extends Phaser.Scene {
       const flip = () => this.scene.restart({ mode: 'controls', pad: !this.padPage });
       this.input.keyboard.on('keydown-LEFT', flip);
       this.input.keyboard.on('keydown-RIGHT', flip);
-      this.input.keyboard.once('keydown-ESC', () => this.scene.restart({ mode: THEME.modern ? 'settings' : 'menu' }));
+      this.input.keyboard.once('keydown-ESC', () => this.scene.restart({ mode: 'settings' }));
       this.input.keyboard.once('keydown-ENTER', () => this.scene.start('Remap'));
       return;
     }
@@ -76,14 +76,13 @@ export default class TitleScene extends Phaser.Scene {
     const saved = loadChamp();
     let acts;
     // (64: menu enxuto — opções em CONFIGURACOES e a versão 16-bit em MAIS MODOS)
-    const opts64 = THEME.modern ? settings64(this.scene.get('Game')) : [];
-    if (this.mode === 'more') acts = THEME.modern ? ['street', 'allstar', 'training', 'practice', 'account', 'version', 'back'] : ['street', 'allstar', 'training', 'practice', 'account', 'back'];
+    const opts64 = settings64(this.scene.get('Game')); // (no 16-bit: som e música)
+    if (this.mode === 'more') acts = ['street', 'allstar', 'training', 'practice', 'account', 'version', 'back'];
     else if (this.mode === 'settings') acts = [...opts64.map((o) => o.id), 'controls', 'back'];
     else {
       acts = ['arcade', 'competitive', 'career', 'franchise', 'champ'];
       if (saved && !saved.champion) acts.push('continue');
-      if (THEME.modern) acts.push('more', 'settings');
-      else acts.push('more', 'version', 'controls', 'sound', 'music');
+      acts.push('more', 'settings'); // menu enxuto: opções em CONFIGURACOES, a outra versão em MAIS MODOS
     }
     const LABEL = {
       arcade: 'ARCADE',
@@ -115,7 +114,7 @@ export default class TitleScene extends Phaser.Scene {
     const items = acts.map((a) => ({ label: LABEL[a], color: a === 'continue' ? 0x6dff6d : a === 'version' ? 0xff9a4d : a === 'settings' || (this.mode === 'settings' && opts64.some((o) => o.id === a)) ? 0x3ad6ff : undefined }));
     const m = makeMenu(this, items, W / 2, 102, { gap, depth: 5002 });
     this.children.list.forEach((o) => (o.type === 'BitmapText' || o.type === 'Text') && o.setScrollFactor(0));
-    T(W / 2, 250, THEME.modern && this.mode !== 'menu' ? 'SETAS ESCOLHEM    ENTER / A CONFIRMA    ESC / B VOLTA' : 'SETAS / WASD ESCOLHE    ENTER CONFIRMA', { color: 0x7a7290 });
+    T(W / 2, 250, this.mode !== 'menu' ? 'SETAS ESCOLHEM    ENTER / A CONFIRMA    ESC / B VOLTA' : 'SETAS / WASD ESCOLHE    ENTER CONFIRMA', { color: 0x7a7290 });
 
     const kb = this.input.keyboard;
     const nav = (d) => {
@@ -149,7 +148,7 @@ export default class TitleScene extends Phaser.Scene {
       else if (a === 'more') this.scene.restart({ mode: 'more' });
       // as duas versões ficam no mesmo site: 16-bit (index.html) e 3D (3d.html)
       // (no endereço próprio do 64, armador-64, o 16-bit fica no site armador-16bit)
-      else if (a === 'version') window.location.href = THEME.modern ? (location.pathname.includes('/armador-64') ? 'https://llgodois.github.io/armador-16bit/' : './index.html') : './3d.html';
+      else if (a === 'version') window.location.href = THEME.modern ? (location.pathname.includes('/armador-64') ? 'https://llgodois.github.io/armador-16bit/' : './index.html') : location.hostname.endsWith('github.io') ? 'https://llgodois.github.io/armador-64/' : './3d.html';
       else if (a === 'back') this.scene.restart({ mode: 'menu' });
       else if (a === 'street') this.scene.start('Select', { champ: false, street: true });
       else if (a === 'allstar') this.scene.start('AllStar');
@@ -165,7 +164,7 @@ export default class TitleScene extends Phaser.Scene {
     kb.on('keydown-ENTER', enter);
     kb.on('keydown-SPACE', enter);
     // (64) B do controle / ESC: volta de MAIS MODOS e CONFIGURACOES para o menu
-    if (THEME.modern && (this.mode === 'more' || this.mode === 'settings')) {
+    if (this.mode === 'more' || this.mode === 'settings') {
       kb.once('keydown-ESC', () => {
         sfx.play('select');
         this.scene.restart({ mode: 'menu' });

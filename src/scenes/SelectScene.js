@@ -11,7 +11,8 @@ import { sfx } from '../audio/sfx.js';
 import { SHOT_PROFILES } from '../game/skills.js';
 import { BADGES, badgesOf } from '../data/badges.js';
 import { createChampionship } from '../data/championship.js';
-import { isUnlocked, unlockOf, isTeamUnlocked, historicRequirement, teamBest } from '../data/unlocks.js';
+import { isUnlocked, unlockOf, isTeamUnlocked, historicRequirement, teamBest, lockText } from '../data/unlocks.js';
+import { historicsOf, verIndex, seasonOf } from '../game/eras.js';
 
 const BARS = [['three', '3PT'], ['mid', 'MEI'], ['fin', 'FIN'], ['pass', 'PAS'], ['spd', 'VEL'], ['def', 'DEF']];
 const DIFF_IDS = Object.keys(DIFFICULTY);
@@ -35,6 +36,7 @@ export default class SelectScene extends Phaser.Scene {
     this.champMode = !!(data && data.champ);
     this.street = !!(data && data.street);
     this.survival = !!(data && data.survival);
+    this.survStyle = !!(data && data.survStyle); // Competitivo ESTILO (16-bit)
     // fora do Arcade, lendas bloqueadas precisam ser desbloqueadas (desafio ou moedas)
     this.locks = this.champMode || this.street || this.survival;
   }
@@ -195,7 +197,7 @@ export default class SelectScene extends Phaser.Scene {
     if ((s === 'home' || s === 'away') && this.locks && !isTeamUnlocked(this.registry.get('profile'), this.team(s))) {
       const t = this.team(s);
       const fr = FRANCHISES[this.sel[s]];
-      this.flash = `BLOQUEADO: ${historicRequirement(t)} PONTOS NO COMPETITIVO COM O ${fr.name.toUpperCase()} ATUAL (RECORDE ${teamBest(this.registry.get('profile'), fr.id)})`;
+      this.flash = `BLOQUEADO: FACA ${lockText(t)} NO COMPETITIVO`;
       sfx.play('buzzer');
       return this.refresh();
     }
@@ -246,6 +248,7 @@ export default class SelectScene extends Phaser.Scene {
       profile: PROFILE_IDS[this.sel.profile],
       street: this.street,
       survival: this.survival,
+      survStyle: this.survival && this.survStyle,
     };
     if (this.survival) {
       setup.mode = 'pontos';
@@ -277,7 +280,7 @@ export default class SelectScene extends Phaser.Scene {
     const W = VIEW.W;
     const s = this.steps[this.step];
     // cabeçalho: título + trilha das etapas
-    this.T(W / 2, 4, this.survival ? 'COMPETITIVO' : this.champMode ? 'CAMPEONATO' : this.street ? 'RUA 3X3' : 'MONTE SEU JOGO', { scale: 2, origin: [0.5, 0], color: 0xffe14d });
+    this.T(W / 2, 4, this.survival ? (this.survStyle ? 'COMPETITIVO ESTILO' : 'COMPETITIVO') : this.champMode ? 'CAMPEONATO' : this.street ? 'RUA 3X3' : 'MONTE SEU JOGO', { scale: 2, origin: [0.5, 0], color: 0xffe14d });
     const parts = this.steps.map((k, i) => `${i + 1} ${STEP_NAMES[k]}`);
     let x = 12;
     const total = parts.join('   ').length * 6;
@@ -322,7 +325,9 @@ export default class SelectScene extends Phaser.Scene {
     // prévia
     const team = this.team(side);
     const fr = FRANCHISES[this.sel[side]];
-    const h = historicOf(fr.id);
+    // época escolhida (várias por franquia; ESQ/DIR troca)
+    const hs = historicsOf(fr.id);
+    const h = team.era ? team : hs[verIndex(this, side, fr)] || historicOf(fr.id);
     drawPanel(g, 244, 34, 228, 214, teamHudColor(team));
     this.T(252, 40, side === 'home' ? 'SEU TIME' : 'ADVERSARIO', { color: 0x7a7290 });
     this.T(252, 50, team.name, { scale: 2, color: teamHudColor(team) });
@@ -344,14 +349,16 @@ export default class SelectScene extends Phaser.Scene {
     const vy = 182;
     g.fillStyle(0x3a3352, 1).fillRect(250, vy - 4, 216, 1);
     const hLocked = h && this.locks && !isTeamUnlocked(this.registry.get('profile'), h);
-    const hLabel = h ? `HISTORICO ${h.era}${hLocked ? `  [X] ${historicRequirement(h)} PTS` : ''}` : 'HISTORICO';
-    [['ATUAL 2025-26', 0], [hLabel, 1]].forEach(([label, k]) => {
+    const hLabel = h ? `HIST ${seasonOf(h)}${hs.length > 1 ? ` <${hs.indexOf(h) + 1}/${hs.length}>` : ''}${hLocked ? '  [X]' : ''}` : 'HISTORICO';
+    [['ATUAL 2026-27', 0], [hLabel, 1]].forEach(([label, k]) => {
       const on = c.ver === k;
       const y = vy + k * 14;
       if (on) g.fillStyle(c.focus === 'ver' ? 0xffe14d : 0x6fa0ff, 0.2).fillRect(250, y - 3, 216, 12);
       this.T(256, y, `${on ? '> ' : '  '}${label}`, { color: on ? (c.focus === 'ver' ? 0xffe14d : 0xffffff) : 0x7a7290 });
     });
-    this.T(358, 216, c.focus === 'ver' ? 'CIMA/BAIXO E ENTER' : 'ENTER PARA A VERSAO', { origin: [0.5, 0], color: 0x7a7290 });
+    // bloqueada: o que falta aparece aqui (na linha da versão não cabe)
+    if (hLocked && c.ver === 1) this.T(358, 216, `FALTA: ${lockText(h)}`, { origin: [0.5, 0], color: 0xff7b6b });
+    else this.T(358, 216, c.focus === 'ver' ? (hs.length > 1 ? 'CIMA/BAIXO  ESQ/DIR EPOCA  ENTER' : 'CIMA/BAIXO E ENTER') : 'ENTER PARA A VERSAO', { origin: [0.5, 0], color: 0x7a7290 });
   }
 
   // Etapa do armador: o do time ou uma das lendas
