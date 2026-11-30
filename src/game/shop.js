@@ -104,7 +104,19 @@ const BASE_SKINS = [
   { id: 'uni_canada', cat: 'uniforme', n: 13, name: 'SELECAO CANADENSE', price: 290 * K, uni: { jersey: '#e0302a', dark: '#b02018', trim: '#f4f4f4', shorts: '#e0302a', shoes: '#151515' } },
 ];
 // + capacetes das fantasias e as fantasias (src/game/costumes.js)
-export const SKINS = [...BASE_SKINS, ...HELMETS_FANT, ...FANTASIAS];
+// escada de preços (mil moedas): 1º item, + a cada próximo — a lista de cada categoria já vem em ordem
+// (tênis e munhequeira têm preço fixo: 5 mil normais, 10 mil especiais; fantasias: costumes.js)
+const LADDER = { bola: [15, 5], capacete: [15, 5], quadra: [25, 5], uniforme: [25, 5] };
+const ladder = (list) => {
+  const seen = {};
+  return list.map((s) => {
+    const l = LADDER[s.cat];
+    if (!l) return s;
+    const i = (seen[s.cat] = (seen[s.cat] ?? -1) + 1);
+    return { ...s, price: (l[0] + l[1] * i) * K };
+  });
+};
+export const SKINS = ladder([...BASE_SKINS, ...HELMETS_FANT, ...FANTASIAS]);
 
 // Itens de uso único (submodo COM ITENS): escolhidos antes da partida e gastos nela.
 export const ITEMS = [

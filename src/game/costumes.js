@@ -1,7 +1,7 @@
 // =====================================================================
 //  FANTASIAS da LOJA (16-bit): só o seu armador veste. Trocam a roupa inteira.
-//   - fantasias de tema: 60 mil, subindo 20 mil (combinam com os capacetes da loja)
-//   - heróis: 100 mil, subindo 20 mil (já vêm com a máscara; ignoram o capacete)
+//   - fantasias de tema: 30 mil, subindo 5 mil (combinam com os capacetes da loja)
+//   - heróis: 50 mil, subindo 5 mil (já vêm com a máscara; ignoram o capacete)
 //  look = cores base (camisa, sombra, detalhe, short, calçado) · fant = detalhes do desenho (sprites.js)
 //  helmet = máscara/capacete próprio do herói
 //  n = número fixo (é o que fica salvo como "em uso"): nunca renumerar.
@@ -53,8 +53,8 @@ const HEROES = [
 ];
 
 export const FANTASIAS = [
-  ...THEMES.map((c, i) => ({ ...c, cat: 'fantasia', price: 60 * K + i * 20 * K })),
-  ...HEROES.map((c, i) => ({ ...c, cat: 'fantasia', hero: true, price: 100 * K + i * 20 * K })),
+  ...THEMES.map((c, i) => ({ ...c, cat: 'fantasia', price: 30 * K + i * 5 * K })),
+  ...HEROES.map((c, i) => ({ ...c, cat: 'fantasia', hero: true, price: 50 * K + i * 5 * K })),
 ].sort((a, b) => a.price - b.price);
 
 // capacetes que combinam com as fantasias (continuam a escada dos capacetes: 120 mil, +10 mil)
