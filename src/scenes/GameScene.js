@@ -1736,6 +1736,84 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
+  // (16-bit) menu do LT em pixel art: escolhendo o colega (aviso + etiquetas) ou a ação dele (painel)
+  drawSel16(picking, mate) {
+    const ui = this.selUI && this.selUI.g.scene ? this.selUI : null;
+    if (!picking && !mate) {
+      if (ui) ui.all.forEach((o) => o.setVisible(false));
+      return;
+    }
+    if (!ui) {
+      const g = this.add.graphics().setDepth(3004);
+      const hud = this.add.graphics().setDepth(5000).setScrollFactor(0);
+      const T = (o = {}) => new PixelText(this, 0, 0, '', { depth: 3005, ...o });
+      this.selUI = {
+        g,
+        hud,
+        prompt: new PixelText(this, 240, 52, '', { origin: [0.5, 0], depth: 5001, scroll: 0, color: 0xffe14d }),
+        title: T({ color: 0xffe14d }),
+        rows: [0, 1, 2, 3].map(() => [T({ color: 0x1a1222 }), T({ color: 0xffffff })]),
+        tags: [0, 1, 2, 3].map(() => T({ origin: [0.5, 0], color: 0xd8d0ee })),
+      };
+      const u2 = this.selUI;
+      u2.all = [u2.g, u2.hud, u2.prompt, u2.title, ...u2.rows.flat(), ...u2.tags];
+    }
+    const U = this.selUI;
+    const BTN = [['A', 0x6dff6d], ['B', 0xff5a4d], ['X', 0x4d8dff], ['Y', 0xffe14d]];
+    const short = (p) => String(p.info.nick && p.info.nick.length <= 9 ? p.info.nick : p.info.name.split(' ').pop()).toUpperCase().slice(0, 9);
+    U.g.clear();
+    U.hud.clear();
+    // aviso fixo no topo
+    const msg = mate ? `${short(mate)}: ESCOLHA A ACAO` : this.userOnDefense ? 'LT: QUEM DOBRA? (A B X Y)' : 'LT: ESCOLHA O COLEGA (A B X Y)';
+    U.prompt.setText(msg).setVisible(true);
+    const pw = U.prompt.width + 12;
+    U.hud.fillStyle(0x10101a, 0.88).fillRect(Math.round(240 - pw / 2), 49, Math.round(pw), 13);
+    U.hud.fillStyle(0xffe14d, 1).fillRect(Math.round(240 - pw / 2), 61, Math.round(pw), 1);
+    U.hud.setVisible(true);
+    // etiquetas com o nome sob os ícones (escolhendo)
+    const view = this.cameras.main.worldView;
+    const placed = [];
+    this.icons.forEach((ic, i) => {
+      const tag = U.tags[i];
+      if (!picking || !ic.p) return tag.setVisible(false);
+      // fora da tela: o ícone fica preso na borda, na direção do colega
+      const ix = Phaser.Math.Clamp(Math.round(ic.p.x), Math.round(view.x + 14), Math.round(view.right - 14));
+      let iy = Phaser.Math.Clamp(Math.round(ic.p.y - ic.p.headY - 16), Math.round(view.y + 70), Math.round(view.bottom - 42));
+      // não deixa uma etiqueta em cima da outra (colegas do mesmo lado)
+      for (const q of placed) if (Math.abs(q.x - ix) < 44 && Math.abs(q.y - iy) < 17) iy = q.y + 17;
+      placed.push({ x: ix, y: iy });
+      ic.bg.setPosition(ix, iy);
+      ic.num.setPosition(ix + 1, iy + 1);
+      const x = ix;
+      const y = iy + 7;
+      tag.setText(short(ic.p)).setPosition(x, y).setVisible(true);
+      const w = tag.width + 4;
+      U.g.fillStyle(0x10101a, 0.85).fillRect(Math.round(x - w / 2), y - 1, Math.round(w), 8);
+    });
+    // painel de ações sobre o colega escolhido (sem sair da tela)
+    const ACT = ['PASSE', 'CORTA', 'ABRE NO 3', 'BLOQUEIO'];
+    U.title.setVisible(!!mate);
+    U.rows.forEach(([b, t]) => {
+      b.setVisible(!!mate);
+      t.setVisible(!!mate);
+    });
+    if (!mate) return;
+    const W = 78;
+    const H = 60;
+    const px = Phaser.Math.Clamp(Math.round(mate.x - W / 2), Math.round(view.x + 4), Math.round(view.right - W - 4));
+    const py = Phaser.Math.Clamp(Math.round(mate.y - mate.headY - H - 10), Math.round(view.y + 66), Math.round(view.bottom - H - 24));
+    U.g.fillStyle(0x10101a, 0.92).fillRect(px, py, W, H);
+    U.g.lineStyle(1, 0x3a3352, 1).strokeRect(px + 0.5, py + 0.5, W - 1, H - 1);
+    U.g.fillStyle(0xffe14d, 1).fillRect(px + 2, py + 2, W - 4, 1);
+    U.title.setText(short(mate)).setPosition(px + 4, py + 5);
+    U.rows.forEach(([b, t], i) => {
+      const y = py + 17 + i * 10;
+      U.g.fillStyle(BTN[i][1], 1).fillRect(px + 5, y - 2, 9, 9);
+      b.setText(BTN[i][0]).setPosition(px + 7, y);
+      t.setText(ACT[i]).setPosition(px + 18, y);
+    });
+  }
+
   // Encostou num defensor andando na direção dele: contorna pelo lado (mais devagar)
   // em vez de ficar empurrando. Assim o corpo do defensor ainda "custa" velocidade.
   slideAround(u, ix, iy) {
@@ -3240,14 +3318,8 @@ export default class GameScene extends Phaser.Scene {
     const selPick = this.padMod === 'sel' && this.sel64 && this.sel64.stage !== 'action'; // (16-bit) LT: escolhendo o colega
     const iconMode = (ball.holder === u && (this.btn.J.isDown || this.padMod === 'icon')) || this.padMod === 'cmd' || selPick;
     const showIcons = live && (!this.userOnDefense || selPick) && iconMode;
-    // (16-bit) colega escolhido: as ações sobre ele
-    if (!this.selText || !this.selText.main.scene) this.selText = new PixelText(this, 0, 0, '', { origin: [0.5, 0], depth: 3004, color: 0xffe14d }); // (cena reaproveitada: recria)
+    // (16-bit) LT: aviso no topo, etiquetas com o nome e o painel de ações do colega escolhido
     const selMate = !this.v64 && live && this.sel64 && this.sel64.stage === 'action' ? this.sel64.mate : null;
-    this.selText.setVisible(!!selMate);
-    if (selMate) {
-      this.selText.setText('A PASSE  B CORTA  X NO 3  Y BLOQUEIO');
-      this.selText.setPosition(Math.round(selMate.x), Math.round(selMate.y - selMate.headY - 24));
-    }
     const usePad = this.lastInputPad || !!this.padMod;
     const PAD_BTN = [['A', 0x6dff6d], ['B', 0xff5a4d], ['X', 0x4d8dff], ['Y', 0xffe14d]];
     this.icons.forEach((ic, i) => {
@@ -3262,6 +3334,7 @@ export default class GameScene extends Phaser.Scene {
       ic.bg.setPosition(x, y);
       ic.num.setPosition(x + 1, y + 1);
     });
+    this.drawSel16(!this.v64 && live && selPick, selMate);
 
     const options = this.play && !this.userOnDefense ? this.play.options() : [];
     const myMan = this.userOnDefense ? this.defenseAI.manOf(u) : null;
