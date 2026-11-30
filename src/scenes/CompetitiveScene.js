@@ -230,7 +230,9 @@ export default class CompetitiveScene extends Phaser.Scene {
       if (record) p.best = base;
       got = checkChallenges(p, { ...r, score: base });
       // recorde com o time ATUAL libera a versão histórica dele (20+ pontos)
-      teams = recordTeamScore(p, r.team, base);
+      // times liberados: cada submodo (16-bit) tem a sua lista e a sua exigência, na pontuação do próprio modo
+      const umode = THEME.modern ? 'classico' : r.style ? 'estilo' : r.points ? 'pontos' : 'classico';
+      teams = recordTeamScore(p, r.team, THEME.modern ? base : r.score, umode);
     }
     this.header('FIM DE JOGO', 0x6dff6d);
     this.T(W / 2, 46, `${r.score} PONTOS`, { scale: 3, origin: [0.5, 0], color: 0xffe14d });
@@ -273,7 +275,7 @@ export default class CompetitiveScene extends Phaser.Scene {
         y += 12;
       }
       for (const t of teams) {
-        this.T(W / 2, y, `TIME HISTORICO LIBERADO: ${t.name.toUpperCase()}!`, { origin: [0.5, 0], color: 0xffe14d });
+        this.T(W / 2, y, `TIME HISTORICO LIBERADO${THEME.modern || !(r.style || r.points) ? '' : r.style ? ' (ESTILO)' : ' (PONTOS)'}: ${t.name.toUpperCase()}!`, { origin: [0.5, 0], color: 0xffe14d });
         y += 12;
       }
       await saveProfile(p);

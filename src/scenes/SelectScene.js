@@ -38,6 +38,8 @@ export default class SelectScene extends Phaser.Scene {
     this.survival = !!(data && data.survival);
     this.survStyle = !!(data && data.survStyle); // Competitivo ESTILO (16-bit)
     this.survPoints = !!(data && data.survPoints); // Competitivo PONTOS (16-bit)
+    // cada submodo da Sobrevivência tem a sua lista de times liberados
+    this.unlockMode = this.survStyle ? 'estilo' : this.survPoints ? 'pontos' : 'classico';
     // fora do Arcade, lendas bloqueadas precisam ser desbloqueadas (desafio ou moedas)
     this.locks = this.champMode || this.street || this.survival;
   }
@@ -195,10 +197,10 @@ export default class SelectScene extends Phaser.Scene {
       return this.refresh();
     }
     // fora do Arcade, a versão histórica precisa ser liberada no Competitivo
-    if ((s === 'home' || s === 'away') && this.locks && !isTeamUnlocked(this.registry.get('profile'), this.team(s))) {
+    if ((s === 'home' || s === 'away') && this.locks && !isTeamUnlocked(this.registry.get('profile'), this.team(s), this.unlockMode)) {
       const t = this.team(s);
       const fr = FRANCHISES[this.sel[s]];
-      this.flash = `BLOQUEADO: FACA ${lockText(t)} NO COMPETITIVO`;
+      this.flash = `BLOQUEADO: FACA ${lockText(t, this.unlockMode)} NO COMPETITIVO`;
       sfx.play('buzzer');
       return this.refresh();
     }
@@ -350,7 +352,7 @@ export default class SelectScene extends Phaser.Scene {
     // versões
     const vy = 182;
     g.fillStyle(0x3a3352, 1).fillRect(250, vy - 4, 216, 1);
-    const hLocked = h && this.locks && !isTeamUnlocked(this.registry.get('profile'), h);
+    const hLocked = h && this.locks && !isTeamUnlocked(this.registry.get('profile'), h, this.unlockMode);
     const hLabel = h ? `HIST ${seasonOf(h)}${hs.length > 1 ? ` <${hs.indexOf(h) + 1}/${hs.length}>` : ''}${hLocked ? '  [X]' : ''}` : 'HISTORICO';
     [['ATUAL 2026-27', 0], [hLabel, 1]].forEach(([label, k]) => {
       const on = c.ver === k;
@@ -359,7 +361,7 @@ export default class SelectScene extends Phaser.Scene {
       this.T(256, y, `${on ? '> ' : '  '}${label}`, { color: on ? (c.focus === 'ver' ? 0xffe14d : 0xffffff) : 0x7a7290 });
     });
     // bloqueada: o que falta aparece aqui (na linha da versão não cabe)
-    if (hLocked && c.ver === 1) this.T(358, 216, `FALTA: ${lockText(h)}`, { origin: [0.5, 0], color: 0xff7b6b });
+    if (hLocked && c.ver === 1) this.T(358, 216, `FALTA: ${lockText(h, this.unlockMode)}`, { origin: [0.5, 0], color: 0xff7b6b });
     else this.T(358, 216, c.focus === 'ver' ? (hs.length > 1 ? 'CIMA/BAIXO  ESQ/DIR EPOCA  ENTER' : 'CIMA/BAIXO E ENTER') : 'ENTER PARA A VERSAO', { origin: [0.5, 0], color: 0x7a7290 });
   }
 

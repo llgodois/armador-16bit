@@ -53,16 +53,25 @@ export function checkChallenges(profile, result) {
 }
 
 // ---------------------------------------------------------------------
-//  TIMES HISTÓRICOS (fora do Arcade)
-//   - os históricos LENDÁRIOS (os originais de cada franquia): faça pelo menos 20 pontos no
-//     Competitivo com o time ATUAL da franquia (se houver mais de um, cada um pede +10);
-//   - as épocas A MAIS (do NBA 2K27, com "season"): ESCADINHA — a primeira pede 20 pontos no
-//     Competitivo com o lendário; cada uma seguinte (da mais nova para a mais antiga), 20 pontos
-//     com a época anterior.
+//  TIMES HISTÓRICOS (fora do Arcade) — cada submodo da Sobrevivência tem a SUA lista de times
+//  liberados (o progresso é guardado separado: "estilo:id", "pontos:id"; o clássico, sem prefixo).
+//   - LENDÁRIOS (os originais de cada franquia): faça a pontuação BASE do modo no Competitivo com
+//     o time ATUAL da franquia (se houver mais de um lendário, cada um pede mais);
+//   - épocas A MAIS (do NBA 2K27, com "season"): ESCADINHA — cada uma pede pontos no Competitivo
+//     com o degrau anterior (o lendário, depois a época a mais anterior), e nos modos mais fáceis
+//     a exigência cresce a cada degrau.
 // ---------------------------------------------------------------------
 import { HISTORIC } from './teams.js';
 export const HISTORIC_POINTS = 20;
 export const LADDER_POINTS = 20;
+// base = lendário e 1º degrau · step = quanto cada degrau seguinte pede a mais
+export const MODE_REQ = {
+  classico: { base: 20, step: 0, extraOriginal: 10, label: '' },
+  estilo: { base: 30, step: 5, extraOriginal: 10, label: ' (ESTILO)' },
+  pontos: { base: 50, step: 10, extraOriginal: 20, label: ' (PONTOS)' },
+};
+const req = (mode) => MODE_REQ[mode] || MODE_REQ.classico;
+const keyOf = (id, mode) => (!mode || mode === 'classico' ? id : `${mode}:${id}`);
 const originalsOf = (base) => HISTORIC.filter((h) => h.base === base && !h.season).sort((a, b) => b.era - a.era);
 const extrasOf = (base) => HISTORIC.filter((h) => h.base === base && h.season).sort((a, b) => b.era - a.era);
 // o degrau anterior de uma época a mais (o lendário, ou a época a mais anterior)
@@ -74,32 +83,35 @@ export function ladderPrev(team) {
   const og = originalsOf(team.base);
   return og[og.length - 1] || null;
 }
-export function historicRequirement(team) {
+export function historicRequirement(team, mode = 'classico') {
   if (!team || !team.era) return 0;
-  if (team.season) return LADDER_POINTS;
-  return HISTORIC_POINTS + 10 * Math.max(0, originalsOf(team.base).indexOf(team));
+  const r = req(mode);
+  if (team.season) return r.base + r.step * (extrasOf(team.base).indexOf(team) + 1);
+  return r.base + r.extraOriginal * Math.max(0, originalsOf(team.base).indexOf(team));
 }
-export const teamBest = (profile, id) => ((profile && profile.team_best) || {})[id] || 0;
-export function isTeamUnlocked(profile, team) {
+export const teamBest = (profile, id, mode = 'classico') => ((profile && profile.team_best) || {})[keyOf(id, mode)] || 0;
+export function isTeamUnlocked(profile, team, mode = 'classico') {
   if (!team || !team.era) return true;
-  if (!team.season) return teamBest(profile, team.base) >= historicRequirement(team);
+  if (!team.season) return teamBest(profile, team.base, mode) >= historicRequirement(team, mode);
   const prev = ladderPrev(team);
-  if (!prev) return teamBest(profile, team.base) >= HISTORIC_POINTS;
-  return isTeamUnlocked(profile, prev) && teamBest(profile, prev.id) >= LADDER_POINTS;
+  if (!prev) return teamBest(profile, team.base, mode) >= req(mode).base;
+  return isTeamUnlocked(profile, prev, mode) && teamBest(profile, prev.id, mode) >= historicRequirement(team, mode);
 }
 // o que falta para liberar (texto curto para a tela de escolha)
-export function lockText(team) {
+export function lockText(team, mode = 'classico') {
   if (!team || !team.era) return '';
-  if (!team.season) return `${historicRequirement(team)} PTS COM O ATUAL`;
+  const n = historicRequirement(team, mode);
+  if (!team.season) return `${n} PTS COM O ATUAL${req(mode).label}`;
   const prev = ladderPrev(team);
-  return prev ? `${LADDER_POINTS} PTS COM ${prev.name.toUpperCase()}` : `${HISTORIC_POINTS} PTS COM O ATUAL`;
+  return prev ? `${n} PTS COM ${prev.name.toUpperCase()}${req(mode).label}` : `${n} PTS COM O ATUAL${req(mode).label}`;
 }
 
-// Fim de uma partida do Competitivo (time atual OU histórico): guarda o recorde daquele time e
-// diz quais históricos liberou.
-export function recordTeamScore(profile, teamId, score) {
+// Fim de uma partida do Competitivo (time atual OU histórico): guarda o recorde daquele time no
+// modo jogado e diz quais históricos liberou nesse modo.
+export function recordTeamScore(profile, teamId, score, mode = 'classico') {
   if (!profile || !teamId) return [];
   const before = { ...(profile.team_best || {}) };
-  profile.team_best = { ...before, [teamId]: Math.max(before[teamId] || 0, score) };
-  return HISTORIC.filter((h) => !isTeamUnlocked({ team_best: before }, h) && isTeamUnlocked(profile, h));
+  const k = keyOf(teamId, mode);
+  profile.team_best = { ...before, [k]: Math.max(before[k] || 0, score) };
+  return HISTORIC.filter((h) => !isTeamUnlocked({ team_best: before }, h, mode) && isTeamUnlocked(profile, h, mode));
 }
