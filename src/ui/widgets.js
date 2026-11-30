@@ -127,6 +127,7 @@ export const CONTROLS_PAD = [
       ['Direcional', 'jogadas 1-4 (LB: 5-8)'],
       ['R3', 'pagina de jogadas'],
       ['LT / L2', 'visao de quadra'],
+      ['LT+botao', 'colega > A passe B corta X 3 Y bloq'],
     ],
   },
   {
@@ -139,6 +140,7 @@ export const CONTROLS_PAD = [
       ['B / Bola', 'deslize/box out/mergulho'],
       ['LB / L1', 'pedir troca'],
       ['A / X', 'pedir dobra'],
+      ['LT+botao', 'esse colega dobra'],
       ['Direcional', 'esquema defensivo'],
     ],
   },

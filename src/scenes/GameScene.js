@@ -891,7 +891,14 @@ export default class GameScene extends Phaser.Scene {
       const want = this.userOnDefense ? 'double' : 'pick';
       this.sel64 = modCmd ? (this.sel64 && (this.sel64.stage === 'double') === (want === 'double') ? this.sel64 : { stage: want }) : null;
     }
-    this.padMod = modIcon ? 'icon' : modCmd ? 'cmd' : null;
+    // (16-bit) LT segurado + A/B/X/Y = o mesmo menu do LB do 64: escolhe o colega e depois a ação
+    // (na defesa: quem dobra). Segurar o LT sozinho continua sendo a visão de quadra.
+    const lt16 = !this.v64 && !!now[P.Q] && !modIcon && !modCmd;
+    if (!this.v64) {
+      const want = this.userOnDefense ? 'double' : 'pick';
+      this.sel64 = lt16 ? (this.sel64 && (this.sel64.stage === 'double') === (want === 'double') ? this.sel64 : { stage: want }) : null;
+    }
+    this.padMod = modIcon ? 'icon' : modCmd ? 'cmd' : lt16 ? 'sel' : null;
     this.padNum = null;
     this.padPlay = null;
     if (this.padMod) {
@@ -1564,6 +1571,11 @@ export default class GameScene extends Phaser.Scene {
     if (this.btn.PAGE.just) this.nextPlayPage();
     if (this.padPlay !== null && this.padNum === null) this.callPlay(this.pageIndex(this.padPlay));
     NUM_KEYS.forEach((name, i) => {
+      // (16-bit) LT + botão: menu do colega (escolher -> ação)
+      if (this.padMod === 'sel') {
+        if (this.padNum === i && i < 4 && this.sel64) lbSelect64(this, i);
+        return;
+      }
       if (!JustDown(k[name]) && this.padNum !== i) return;
       if (jHeld && i < 4) {
         this.iconUsed = true;
@@ -2237,7 +2249,7 @@ export default class GameScene extends Phaser.Scene {
       u.lift = ball.state === 'loose' || ball.state === 'shot' ? 8 : 6;
     }
     // (64) LB + botão do colega: ele dobra no homem da bola
-    if (this.v64 && this.sel64 && this.padNum !== null) chooseDoubler64(this, this.padNum, handler);
+    if ((this.v64 || this.padMod === 'sel') && this.sel64 && this.padNum !== null) chooseDoubler64(this, this.padNum, handler);
     // C / LB na defesa: pedir TROCA de marcação (ou, perdendo no fim do jogo por tempo, falta intencional)
     if (this.btn.SCREEN.just || this.padScreenTap) this.defCall(handler);
     // L com a bola no ar: bloqueio de rebote; com a bola solta perto: mergulho
@@ -3225,8 +3237,17 @@ export default class GameScene extends Phaser.Scene {
 
     // Ícones de passe: segure J (teclado: números 1-4) ou RB (controle: botões A/B/X/Y com as cores do Xbox).
     // Segurando LB (comando), os mesmos ícones mostram em quem o comando vai.
-    const iconMode = (ball.holder === u && (this.btn.J.isDown || this.padMod === 'icon')) || this.padMod === 'cmd';
-    const showIcons = live && !this.userOnDefense && iconMode;
+    const selPick = this.padMod === 'sel' && this.sel64 && this.sel64.stage !== 'action'; // (16-bit) LT: escolhendo o colega
+    const iconMode = (ball.holder === u && (this.btn.J.isDown || this.padMod === 'icon')) || this.padMod === 'cmd' || selPick;
+    const showIcons = live && (!this.userOnDefense || selPick) && iconMode;
+    // (16-bit) colega escolhido: as ações sobre ele
+    if (!this.selText || !this.selText.main.scene) this.selText = new PixelText(this, 0, 0, '', { origin: [0.5, 0], depth: 3004, color: 0xffe14d }); // (cena reaproveitada: recria)
+    const selMate = !this.v64 && live && this.sel64 && this.sel64.stage === 'action' ? this.sel64.mate : null;
+    this.selText.setVisible(!!selMate);
+    if (selMate) {
+      this.selText.setText('A PASSE  B CORTA  X NO 3  Y BLOQUEIO');
+      this.selText.setPosition(Math.round(selMate.x), Math.round(selMate.y - selMate.headY - 24));
+    }
     const usePad = this.lastInputPad || !!this.padMod;
     const PAD_BTN = [['A', 0x6dff6d], ['B', 0xff5a4d], ['X', 0x4d8dff], ['Y', 0xffe14d]];
     this.icons.forEach((ic, i) => {
