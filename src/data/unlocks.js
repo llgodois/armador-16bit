@@ -73,6 +73,8 @@ export const MODE_REQ = {
   estilo: { base: 30, step: 5, extraOriginal: 10, label: ' (ESTILO)' },
   pontos: { base: 50, step: 10, extraOriginal: 20, label: ' (PONTOS)' },
   itens: { base: 30, step: 5, extraOriginal: 10, label: ' (ITENS)' },
+  // contra o Dream Team é bem mais difícil: pede menos
+  dream: { base: 10, step: 2, extraOriginal: 5, label: ' (DREAM)' },
 };
 const req = (mode) => MODE_REQ[mode] || MODE_REQ.classico;
 const keyOf = (id, mode) => (!mode || mode === 'classico' ? id : `${mode}:${id}`);
@@ -94,7 +96,18 @@ export function historicRequirement(team, mode = 'classico') {
   return r.base + r.extraOriginal * Math.max(0, originalsOf(team.base).indexOf(team));
 }
 export const teamBest = (profile, id, mode = 'classico') => ((profile && profile.team_best) || {})[keyOf(id, mode)] || 0;
+// Dream Team jogável (nos outros submodos): só com TODOS os times históricos daquele modo liberados (77)
+export function dreamProgress(profile, mode = 'classico') {
+  const total = HISTORIC.length;
+  const have = HISTORIC.filter((h) => isTeamUnlocked(profile, h, mode)).length;
+  return { have, total };
+}
 export function isTeamUnlocked(profile, team, mode = 'classico') {
+  if (team && team.dream) {
+    if (isAdmin(profile)) return true;
+    const d = dreamProgress(profile, mode);
+    return d.have >= d.total;
+  }
   if (!team || !team.era || isAdmin(profile)) return true;
   if (!team.season) return teamBest(profile, team.base, mode) >= historicRequirement(team, mode);
   const prev = ladderPrev(team);
@@ -103,6 +116,7 @@ export function isTeamUnlocked(profile, team, mode = 'classico') {
 }
 // o que falta para liberar (texto curto para a tela de escolha)
 export function lockText(team, mode = 'classico') {
+  if (team && team.dream) return `LIBERE OS ${HISTORIC.length} TIMES HISTORICOS${req(mode).label}`;
   if (!team || !team.era) return '';
   const n = historicRequirement(team, mode);
   if (!team.season) return `${n} PTS COM O ATUAL${req(mode).label}`;

@@ -11,7 +11,8 @@ import { sfx } from '../audio/sfx.js';
 import { SHOT_PROFILES } from '../game/skills.js';
 import { BADGES, badgesOf } from '../data/badges.js';
 import { createChampionship } from '../data/championship.js';
-import { isUnlocked, unlockOf, isTeamUnlocked, historicRequirement, teamBest, lockText } from '../data/unlocks.js';
+import { isUnlocked, unlockOf, isTeamUnlocked, historicRequirement, teamBest, lockText, dreamProgress } from '../data/unlocks.js';
+import { DREAM_TEAM, DREAM_ID } from '../data/dreamteam.js';
 import { historicsOf, verIndex, seasonOf } from '../game/eras.js';
 
 const BARS = [['three', '3PT'], ['mid', 'MEI'], ['fin', 'FIN'], ['pass', 'PAS'], ['spd', 'VEL'], ['def', 'DEF']];
@@ -39,9 +40,12 @@ export default class SelectScene extends Phaser.Scene {
     this.survStyle = !!(data && data.survStyle); // Competitivo ESTILO (16-bit)
     this.survPoints = !!(data && data.survPoints); // Competitivo PONTOS (16-bit)
     this.survItems = !!(data && data.survItems); // Competitivo COM ITENS (16-bit)
+    this.survDream = !!(data && data.survDream); // Competitivo DREAM TEAM (16-bit): contra o Dream Team 92
+    // nos outros submodos o Dream Team vira jogável (aba DREAM) depois de liberar todos os times
+    this.dreamTab = this.survival && !this.survDream;
     this.items = (data && data.items) || [];
     // cada submodo da Sobrevivência tem a sua lista de times liberados
-    this.unlockMode = this.survStyle ? 'estilo' : this.survPoints ? 'pontos' : this.survItems ? 'itens' : 'classico';
+    this.unlockMode = this.survStyle ? 'estilo' : this.survPoints ? 'pontos' : this.survItems ? 'itens' : this.survDream ? 'dream' : 'classico';
     // fora do Arcade, lendas bloqueadas precisam ser desbloqueadas (desafio ou moedas)
     this.locks = this.champMode || this.street || this.survival;
   }
@@ -65,6 +69,8 @@ export default class SelectScene extends Phaser.Scene {
       mode: Math.max(0, MODE_IDS.indexOf(prev.mode || 'pontos')),
       profile: Math.max(0, PROFILE_IDS.indexOf(prev.profile || 'normal')),
       series: 0,
+      homeD: false,
+      awayD: false,
     };
     if (this.team('home') === this.team('away')) this.sel.away = (this.sel.home + 1) % FRANCHISES.length;
     // o estilo (build) não é escolhido: é o do armador (ponto forte dele)
@@ -73,6 +79,8 @@ export default class SelectScene extends Phaser.Scene {
     if (this.survival) {
       this.sel.away = FRANCHISES.findIndex((t) => t.id === 'touros');
       this.sel.awayH = true;
+      this.sel.awayD = this.survDream; // DREAM TEAM: o adversário é o Dream Team 92
+      this.sel.homeD = this.dreamTab && prev.home === DREAM_ID;
     }
     this.step = 0;
     // a cena é reaproveitada entre partidas: zera a trava de 'já iniciou' e a mensagem
@@ -124,6 +132,7 @@ export default class SelectScene extends Phaser.Scene {
     return (this.sel[side + 'H'] && historicOf(fr.id)) || fr;
   }
   confList(conf) {
+    if (conf === 'D') return [DREAM_TEAM];
     return FRANCHISES.filter((t) => t.conf === conf).sort((a, b) => a.name.localeCompare(b.name));
   }
   star() {
@@ -139,6 +148,7 @@ export default class SelectScene extends Phaser.Scene {
       const fr = FRANCHISES[this.sel[s]];
       const list = this.confList(fr.conf);
       this.cur = { focus: 'grid', conf: fr.conf, idx: Math.max(0, list.indexOf(fr)), ver: this.sel[s + 'H'] ? 1 : 0 };
+      if (this.sel[s + 'D']) Object.assign(this.cur, { conf: 'D', idx: 0, ver: 0 });
     } else if (s === 'pg') this.cur = { idx: this.sel.legend };
     else this.cur = { row: 0 };
   }
@@ -149,7 +159,8 @@ export default class SelectScene extends Phaser.Scene {
     if (s === 'home' || s === 'away') {
       if (c.focus === 'tabs') {
         if (dx) {
-          c.conf = c.conf === 'E' ? 'W' : 'E';
+          const confs = s === 'home' && this.dreamTab ? ['E', 'W', 'D'] : ['E', 'W'];
+          c.conf = confs[(confs.indexOf(c.conf) + dx + confs.length) % confs.length];
           c.idx = 0;
         }
         if (dy > 0) c.focus = 'grid';
@@ -159,8 +170,11 @@ export default class SelectScene extends Phaser.Scene {
         else if (dy) c.idx = Math.max(0, Math.min(n - 1, c.idx + dy * 2));
         if (dx) c.idx = Math.min(n - 1, c.idx % 2 === 0 ? c.idx + 1 : c.idx - 1);
         // pré-visualiza na hora
-        this.sel[s] = FRANCHISES.indexOf(this.confList(c.conf)[c.idx]);
-        this.sel[s + 'H'] = c.ver === 1;
+        this.sel[s + 'D'] = c.conf === 'D';
+        if (c.conf !== 'D') {
+          this.sel[s] = FRANCHISES.indexOf(this.confList(c.conf)[c.idx]);
+          this.sel[s + 'H'] = c.ver === 1;
+        }
       } else if (c.focus === 'ver' && (dx || dy)) {
         c.ver = 1 - c.ver;
         this.sel[s + 'H'] = c.ver === 1;
@@ -193,7 +207,7 @@ export default class SelectScene extends Phaser.Scene {
     sfx.play('select');
     const s = this.steps[this.step];
     const c = this.cur;
-    if ((s === 'home' || s === 'away') && c.focus !== 'ver') {
+    if ((s === 'home' || s === 'away') && c.focus !== 'ver' && !(c.conf === 'D' && c.focus === 'grid')) {
       if (c.focus === 'tabs') c.focus = 'grid';
       else c.focus = 'ver';
       return this.refresh();
@@ -202,7 +216,8 @@ export default class SelectScene extends Phaser.Scene {
     if ((s === 'home' || s === 'away') && this.locks && !isTeamUnlocked(this.registry.get('profile'), this.team(s), this.unlockMode)) {
       const t = this.team(s);
       const fr = FRANCHISES[this.sel[s]];
-      this.flash = `BLOQUEADO: FACA ${lockText(t, this.unlockMode)} NO COMPETITIVO`;
+      const d = t.dream ? dreamProgress(this.registry.get('profile'), this.unlockMode) : null;
+      this.flash = d ? `BLOQUEADO: LIBERE TODOS OS HISTORICOS DESTE MODO (${d.have}/${d.total})` : `BLOQUEADO: FACA ${lockText(t, this.unlockMode)} NO COMPETITIVO`;
       sfx.play('buzzer');
       return this.refresh();
     }
@@ -256,6 +271,7 @@ export default class SelectScene extends Phaser.Scene {
       survStyle: this.survival && this.survStyle,
       survPoints: this.survival && this.survPoints,
       survItems: this.survival && this.survItems,
+      survDream: this.survival && this.survDream,
       items: this.survival && this.survItems ? this.items : [],
     };
     if (this.survival) {
@@ -288,7 +304,7 @@ export default class SelectScene extends Phaser.Scene {
     const W = VIEW.W;
     const s = this.steps[this.step];
     // cabeçalho: título + trilha das etapas
-    this.T(W / 2, 4, this.survival ? (this.survStyle ? 'COMPETITIVO ESTILO' : this.survPoints ? 'COMPETITIVO PONTOS' : this.survItems ? 'COMPETITIVO COM ITENS' : 'COMPETITIVO') : this.champMode ? 'CAMPEONATO' : this.street ? 'RUA 3X3' : 'MONTE SEU JOGO', { scale: 2, origin: [0.5, 0], color: 0xffe14d });
+    this.T(W / 2, 4, this.survival ? (this.survStyle ? 'COMPETITIVO ESTILO' : this.survPoints ? 'COMPETITIVO PONTOS' : this.survItems ? 'COMPETITIVO COM ITENS' : this.survDream ? 'COMPETITIVO DREAM TEAM' : 'COMPETITIVO') : this.champMode ? 'CAMPEONATO' : this.street ? 'RUA 3X3' : 'MONTE SEU JOGO', { scale: 2, origin: [0.5, 0], color: 0xffe14d });
     const parts = this.steps.map((k, i) => `${i + 1} ${STEP_NAMES[k]}`);
     let x = 12;
     const total = parts.join('   ').length * 6;
@@ -314,9 +330,11 @@ export default class SelectScene extends Phaser.Scene {
     const g = this.g;
     const c = this.cur;
     drawPanel(g, 8, 34, 228, 214, c.focus === 'ver' ? 0x6fa0ff : 0xffe14d);
-    [['E', 'LESTE', 66], ['W', 'OESTE', 178]].forEach(([cf, name, tx]) => {
+    const tabs = side === 'home' && this.dreamTab ? [['E', 'LESTE', 46], ['W', 'OESTE', 122], ['D', 'DREAM', 198]] : [['E', 'LESTE', 66], ['W', 'OESTE', 178]];
+    const tw = tabs.length === 3 ? 72 : 88;
+    tabs.forEach(([cf, name, tx]) => {
       const on = c.conf === cf;
-      if (on) g.fillStyle(c.focus === 'tabs' ? 0xffe14d : 0x6fa0ff, 0.25).fillRect(tx - 44, 40, 88, 12);
+      if (on) g.fillStyle(c.focus === 'tabs' ? 0xffe14d : 0x6fa0ff, 0.25).fillRect(tx - tw / 2, 40, tw, 12);
       this.T(tx, 42, on ? `< ${name} >` : name, { origin: [0.5, 0], color: on ? (c.focus === 'tabs' ? 0xffe14d : 0xffffff) : 0x5a5270 });
     });
     const list = this.confList(c.conf);
@@ -353,6 +371,16 @@ export default class SelectScene extends Phaser.Scene {
       this.T(270, ry, p.name.slice(0, 24), { color: i === 0 ? 0xffe14d : 0xd8d0ee });
       this.T(464, ry, fmtHeight(p.cm), { origin: [1, 0], color: p.cm >= 208 ? 0x6fa0ff : 0xb8b0d0 });
     });
+    if (team.dream) {
+      // Dream Team (aba DREAM): sem épocas; liberado com todos os times do modo
+      const d = dreamProgress(this.registry.get('profile'), this.unlockMode);
+      const open = !this.locks || isTeamUnlocked(this.registry.get('profile'), team, this.unlockMode);
+      g.fillStyle(0x3a3352, 1).fillRect(250, 178, 216, 1);
+      this.T(358, 186, 'CARTAS DOURADAS: OS MELHORES DO JOGO', { origin: [0.5, 0], color: 0xffd23a });
+      this.T(358, 200, open ? 'LIBERADO!' : `HISTORICOS LIBERADOS NESTE MODO: ${d.have}/${d.total}`, { origin: [0.5, 0], color: open ? 0x6dff6d : 0xff7b6b });
+      this.T(358, 216, open ? 'ENTER PARA JOGAR COM ELE' : 'LIBERE TODOS PARA JOGAR COM ELE', { origin: [0.5, 0], color: 0x7a7290 });
+      return;
+    }
     // versões
     const vy = 182;
     g.fillStyle(0x3a3352, 1).fillRect(250, vy - 4, 216, 1);
@@ -456,7 +484,7 @@ export default class SelectScene extends Phaser.Scene {
       this.T(W / 2, 124, 'X', { scale: 2, origin: [0.5, 0], color: 0xffffff });
       this.sprite(W - 70, 140, playerTexKey(away.id, 0), 3, { info: away.players[0], colors: away.colors, index: 0 });
     } else this.T(W - 40, 72, 'CHAVE SORTEADA', { origin: [1, 0], color: 0x6fa0ff });
-    if (this.survival) this.T(W / 2, 160, 'ADVERSARIO FIXO DO COMPETITIVO: O BULLS DE 96', { origin: [0.5, 0], color: 0xff9a4d });
+    if (this.survival) this.T(W / 2, 160, this.survDream ? 'ADVERSARIO: O DREAM TEAM DE 92 (CARTAS DOURADAS)' : 'ADVERSARIO FIXO DO COMPETITIVO: O BULLS DE 96', { origin: [0.5, 0], color: this.survDream ? 0xffd23a : 0xff9a4d });
     const lines = [
       `ESTILO ${this.buildOf().name} (DO ARMADOR)  -  ARREMESSO ${SHOT_PROFILES[PROFILE_IDS[this.sel.profile]].name}`,
       `${DIFFICULTY[DIFF_IDS[this.sel.diff]].name}  -  ${MODES[MODE_IDS[this.sel.mode]].name}${this.champMode ? '  -  ' + (SERIES[this.sel.series] === 1 ? 'JOGO UNICO' : 'MELHOR DE 3') : ''}`,

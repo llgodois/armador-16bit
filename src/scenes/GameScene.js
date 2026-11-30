@@ -52,7 +52,8 @@ export default class GameScene extends Phaser.Scene {
     this.registry.set('setup', setup);
     this.homeTeam = teamById(setup.home);
     // competitivo: sempre contra o Chicago Bulls 96 (mesmo adversário para todo mundo no ranking)
-    this.awayTeam = teamById(setup.survival ? 'touros96' : setup.away);
+    // (16-bit: o submodo DREAM TEAM é contra o Dream Team de 92)
+    this.awayTeam = teamById(setup.survival ? (setup.survDream ? 'dream92' : 'touros96') : setup.away);
     // Franquia: elencos montados pelo dono do time (trocas, draft, evolução)
     if (setup.roster) this.homeTeam = { ...this.homeTeam, players: setup.roster, bench: setup.bench };
     if (setup.awayRoster) this.awayTeam = { ...this.awayTeam, players: setup.awayRoster, bench: undefined };
@@ -105,6 +106,8 @@ export default class GameScene extends Phaser.Scene {
     this.survStyle = !!setup.survStyle;
     // Competitivo PONTOS (16-bit): cesta de 2 = 2, de 3 = 3, assistência = 1
     this.survPoints = !!setup.survPoints;
+    // Competitivo DREAM TEAM (16-bit): contra o Dream Team 92 (cartas douradas)
+    this.survDream = !!(setup.survival && setup.survDream);
     this.lives = 3;
     // Competitivo COM ITENS (16-bit): itens escolhidos antes da partida, gastos agora
     this.survItems = !!(setup.survival && setup.survItems);
@@ -152,7 +155,9 @@ export default class GameScene extends Phaser.Scene {
     const homeJersey = this.cos.uniforme ? uniformColors(this.homeTeam, this.cos.uniforme.uni).jersey : this.homeTeam.colors.jersey; // (com o uniforme da loja)
     const [a, b2] = [hex(homeJersey), hex(this.awayTeam.colors.jersey)];
     const close = Math.hypot(a[0] - b2[0], a[1] - b2[1], a[2] - b2[2]) < 110;
-    this.awayColors = close
+    this.awayColors = close && this.awayTeam.altColors
+      ? this.awayTeam.altColors
+      : close
       ? { jersey: '#eeeeee', dark: '#bdbdbd', trim: this.awayTeam.colors.jersey, shorts: '#e2e2e2', shoes: this.awayTeam.colors.shoes }
       : this.awayTeam.colors;
     this.cosTex = (side, team, info, i, bench = false, legend = false) => {
@@ -311,7 +316,10 @@ export default class GameScene extends Phaser.Scene {
     }
     this.defenseAI.reset(false);
     this.ball.give(this.pg);
-    if (this.survival) this.time.delayedCall(0, () => this.itemsOnPossession());
+    if (this.survival) this.time.delayedCall(0, () => {
+      if (this.survDream) this.events.emit('toast', 'DREAM TEAM 92: CARTAS DOURADAS!', 0xffd23a);
+      this.itemsOnPossession();
+    });
     this.state = 'intro';
     this.stateT = GAME.introTime;
     // (só no 64) entrada da partida: câmera pelo ginásio e apresentação dos titulares (A/X pula)
@@ -1564,7 +1572,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.state === 'done') return;
     this.state = 'done';
     const st = this.stats;
-    const result = { score: this.survScore(), classic: st.fgm + st.ast + (this.survBonus || 0), points: !!this.survPoints, fgm: st.fgm, ast: st.ast, tpm: st.tpm, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, itemsMode: !!this.survItems, items: [...this.items], pg: this.pg.info.name, team: this.homeTeam.id, teamName: this.homeTeam.name };
+    const result = { score: this.survScore(), classic: st.fgm + st.ast + (this.survBonus || 0), points: !!this.survPoints, fgm: st.fgm, ast: st.ast, tpm: st.tpm, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, itemsMode: !!this.survItems, dream: !!this.survDream, items: [...this.items], pg: this.pg.info.name, team: this.homeTeam.id, teamName: this.homeTeam.name };
     this.events.emit('banner', 'FIM!', `${result.score} PONTOS`, 0xffe14d, 1.4);
     sfx.play('buzzer');
     this.time.delayedCall(1500, () => {

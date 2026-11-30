@@ -88,13 +88,14 @@ export default class CompetitiveScene extends Phaser.Scene {
   pageMenu16() {
     const W = VIEW.W;
     this.header('COMPETITIVO');
-    this.T(W / 2, 36, 'SOBREVIVENCIA CONTRA O CHICAGO BULLS 96 (JORDAN)', { origin: [0.5, 0], color: 0xff9a4d });
+    this.T(W / 2, 36, 'SOBREVIVENCIA: SO ATAQUE, 3 VIDAS', { origin: [0.5, 0], color: 0xff9a4d });
     const OPTS = [
       { label: 'CLASSICO', color: 0x6dff6d, lines: ['SO ATAQUE, 3 VIDAS: POSSE SEM PONTUAR = -1 VIDA', 'CADA CESTA E CADA ASSISTENCIA = 1 PONTO', `CADA PONTO = ${COIN_PER_POINT} MOEDAS  -  A DEFESA FICA MAIS DURA`] },
       { label: 'ESTILO', color: 0x3ad6ff, lines: ['IGUAL AO CLASSICO, MAS DA PARA RECUPERAR VIDA:', '3 JOGADAS SEGUIDAS DO SEU ESTILO = +1 VIDA', 'DE VEZ EM QUANDO VEM UM DESAFIO DE ESTILO'] },
       { label: 'PONTOS', color: 0xffb24d, lines: ['CESTA DE 2 = 2 PONTOS  -  CESTA DE 3 = 3 PONTOS', 'ASSISTENCIA = 1 PONTO', '3 VIDAS  -  RANKING PROPRIO'] },
       { label: 'COM ITENS', color: 0xff7bd5, lines: ['ESCOLHA OS ITENS ANTES DE JOGAR', 'VIDA EXTRA, ESCUDO, MAO QUENTE, SEGUNDA CHANCE...', 'COMPRE NA LOJA  -  RANKING PROPRIO'] },
-      { label: 'RANKING', color: 0x6fa0ff, lines: ['OS MELHORES DE CADA MODO', 'CLASSICO, ESTILO, PONTOS E COM ITENS'] },
+      { label: 'DREAM TEAM', color: 0xffd23a, lines: ['CONTRA O DREAM TEAM 92: CARTAS DOURADAS', 'JORDAN, MAGIC, BIRD, MALONE, EWING...', 'ESCOLHA SEU TIME  -  RANKING E TIMES PROPRIOS'] },
+      { label: 'RANKING', color: 0x6fa0ff, lines: ['OS MELHORES DE CADA MODO', 'CLASSICO, ESTILO, PONTOS, COM ITENS E DREAM TEAM'] },
       { label: 'LENDAS', color: 0xff6bd5, lines: ['CUMPRA DESAFIOS PARA LIBERAR LENDAS', 'E JOGUE COM ELAS NO SEU TIME'] },
       { label: 'LOJA', color: 0x3ad6ff, lines: ['SKINS: TENIS, MUNHEQUEIRA, BOLA, QUADRA, UNIFORME', 'VALEM EM TODOS OS MODOS', 'ITENS: PARA USAR NO MODO COM ITENS'] },
       { label: 'VOLTAR', color: 0xb8b0d0, lines: ['VOLTA PARA A TELA INICIAL'] },
@@ -105,15 +106,16 @@ export default class CompetitiveScene extends Phaser.Scene {
       { x: 246, title: 'MAIS', color: 0x6fa0ff },
     ];
     for (const c of COLS) {
-      drawPanel(this.g, c.x, 50, 214, 90, c.color);
-      this.T(c.x + 10, 57, c.title, { color: c.color });
+      drawPanel(this.g, c.x, 48, 214, 104, c.color);
+      this.T(c.x + 10, 54, c.title, { color: c.color });
     }
-    const texts = OPTS.map((o, i) => this.T(COLS[i < 4 ? 0 : 1].x + 24, 74 + (i % 4) * 15, o.label, { color: o.color }));
+    const NPLAY = 5; // modos de jogo na 1ª coluna
+    const texts = OPTS.map((o, i) => this.T(COLS[i < NPLAY ? 0 : 1].x + 24, 68 + (i < NPLAY ? i : i - NPLAY) * 15, o.label, { color: o.color }));
     const cursor = this.T(0, 0, '>', { color: 0xffe14d });
     // quadro de explicação
     const box = this.add.graphics();
-    const title = this.T(30, 155, '', {});
-    const lines = [0, 1, 2].map((k) => this.T(30, 171 + k * 13, '', { color: 0xd8d0ee }));
+    const title = this.T(30, 165, '', {});
+    const lines = [0, 1, 2].map((k) => this.T(30, 180 + k * 12, '', { color: 0xd8d0ee }));
     this.T(20, VIEW.H - 20, 'SETAS ESCOLHEM  -  ENTER CONFIRMA  -  ESC VOLTA', { color: 0x5a5470 });
     let at = this.menuAt || 0;
     const set = (i) => {
@@ -123,14 +125,15 @@ export default class CompetitiveScene extends Phaser.Scene {
       texts.forEach((t, k) => t.setColor(k === at ? 0xffe14d : OPTS[k].color));
       cursor.setPosition(texts[at].x - 10, texts[at].y);
       box.clear();
-      drawPanel(box, 20, 148, 440, 66, o.color);
-      title.setText(at < 4 ? `JOGAR - ${o.label}` : o.label).setColor(o.color);
+      drawPanel(box, 20, 158, 440, 66, o.color);
+      title.setText(at < NPLAY ? `JOGAR - ${o.label}` : o.label).setColor(o.color);
       lines.forEach((l, k) => l.setText(o.lines[k] || ''));
     };
     set(at);
     this.onNav = (dy, dx) => {
-      if (dy) set(at < 4 ? (at + dy + 4) % 4 : 4 + ((at - 4 + dy + 4) % 4));
-      else if (dx) set(at < 4 ? at + 4 : at - 4);
+      const NM = OPTS.length - NPLAY;
+      if (dy) set(at < NPLAY ? (at + dy + NPLAY) % NPLAY : NPLAY + ((at - NPLAY + dy + NM) % NM));
+      else if (dx) set(at < NPLAY ? NPLAY + Math.min(at, NM - 1) : Math.min(at - NPLAY, NPLAY - 1));
       else return;
       sfx.play('select');
     };
@@ -140,9 +143,10 @@ export default class CompetitiveScene extends Phaser.Scene {
       else if (at === 1) this.scene.start('Select', { survival: true, survStyle: true });
       else if (at === 2) this.scene.start('Select', { survival: true, survPoints: true });
       else if (at === 3) this.scene.restart({ page: 'items' });
-      else if (at === 4) this.scene.restart({ page: 'ranking' });
-      else if (at === 5) this.scene.restart({ page: 'legends' });
-      else if (at === 6) this.scene.restart({ page: 'shop' });
+      else if (at === 4) this.scene.start('Select', { survival: true, survDream: true });
+      else if (at === 5) this.scene.restart({ page: 'ranking' });
+      else if (at === 6) this.scene.restart({ page: 'legends' });
+      else if (at === 7) this.scene.restart({ page: 'shop' });
       else this.scene.start('Title');
     };
   }
@@ -150,11 +154,11 @@ export default class CompetitiveScene extends Phaser.Scene {
   async pageRanking(highlight = null) {
     const W = VIEW.W;
     // 16-bit: ESQ/DIR alterna o ranking CLASSICO / ESTILO / PONTOS
-    const MODES = ['classico', 'estilo', 'pontos', 'itens'];
+    const MODES = ['classico', 'estilo', 'pontos', 'itens', 'dream'];
     const rmode = THEME.modern ? null : this.rankMode || 'classico';
     this.header(rmode ? `RANKING ${rmode.toUpperCase()}` : 'RANKING', 0x6fa0ff);
     if (rmode) {
-      this.T(VIEW.W / 2, 30, '< ESQ/DIR: CLASSICO / ESTILO / PONTOS / ITENS >', { origin: [0.5, 0], color: 0x7a7290 });
+      this.T(VIEW.W / 2, 30, '< ESQ/DIR: CLASSICO / ESTILO / PONTOS / ITENS / DREAM >', { origin: [0.5, 0], color: 0x7a7290 });
       this.onNav = (dy, dx) => {
         if (!dx) return;
         this.rankMode = MODES[(MODES.indexOf(rmode) + dx + MODES.length) % MODES.length];
@@ -287,7 +291,7 @@ export default class CompetitiveScene extends Phaser.Scene {
       got = checkChallenges(p, { ...r, score: base });
       // recorde com o time ATUAL libera a versão histórica dele (20+ pontos)
       // times liberados: cada submodo (16-bit) tem a sua lista e a sua exigência, na pontuação do próprio modo
-      const umode = THEME.modern ? 'classico' : r.style ? 'estilo' : r.points ? 'pontos' : r.itemsMode ? 'itens' : 'classico';
+      const umode = THEME.modern ? 'classico' : r.style ? 'estilo' : r.points ? 'pontos' : r.itemsMode ? 'itens' : r.dream ? 'dream' : 'classico';
       teams = recordTeamScore(p, r.team, THEME.modern ? base : r.score, umode);
     }
     this.header('FIM DE JOGO', 0x6dff6d);
@@ -331,14 +335,14 @@ export default class CompetitiveScene extends Phaser.Scene {
         y += 12;
       }
       for (const t of teams) {
-        this.T(W / 2, y, `TIME HISTORICO LIBERADO${THEME.modern || !(r.style || r.points || r.itemsMode) ? '' : r.style ? ' (ESTILO)' : r.points ? ' (PONTOS)' : ' (ITENS)'}: ${t.name.toUpperCase()}!`, { origin: [0.5, 0], color: 0xffe14d });
+        this.T(W / 2, y, `TIME HISTORICO LIBERADO${THEME.modern || !(r.style || r.points || r.itemsMode || r.dream) ? '' : r.style ? ' (ESTILO)' : r.points ? ' (PONTOS)' : r.itemsMode ? ' (ITENS)' : ' (DREAM)'}: ${t.name.toUpperCase()}!`, { origin: [0.5, 0], color: 0xffe14d });
         y += 12;
       }
       await saveProfile(p);
-      if (!isAdmin(p)) await submitScore({ name: p.name, score: r.score, baskets: r.fgm, assists: r.ast, pg: `${r.pg} | ${r.teamName || ''}${THEME.modern ? '' : r.style ? ' | ESTILO' : r.points ? ' | PONTOS' : r.itemsMode ? ' | ITENS' : ''}` });
+      if (!isAdmin(p)) await submitScore({ name: p.name, score: r.score, baskets: r.fgm, assists: r.ast, pg: `${r.pg} | ${r.teamName || ''}${THEME.modern ? '' : r.style ? ' | ESTILO' : r.points ? ' | PONTOS' : r.itemsMode ? ' | ITENS' : r.dream ? ' | DREAM' : ''}` });
     } else this.T(W / 2, y, 'CONVIDADO: ENTRE NUMA CONTA PARA SALVAR NO RANKING', { origin: [0.5, 0], color: 0xff9a4d });
     if (!this.sys.isActive() || gen !== this.gen) return;
-    const rows = (await topScores(5, THEME.modern ? null : r.style ? 'estilo' : r.points ? 'pontos' : r.itemsMode ? 'itens' : 'classico')) || [];
+    const rows = (await topScores(5, THEME.modern ? null : r.style ? 'estilo' : r.points ? 'pontos' : r.itemsMode ? 'itens' : r.dream ? 'dream' : 'classico')) || [];
     if (!this.sys.isActive() || gen !== this.gen) return;
     y = Math.max(y + 8, 150);
     this.T(W / 2, y, 'TOP 5', { origin: [0.5, 0], color: 0x6fa0ff });
@@ -349,6 +353,6 @@ export default class CompetitiveScene extends Phaser.Scene {
       this.T(W / 2, y + 12 + i * 10, `${i + 1}. ${row.name.padEnd(12)} ${String(row.score).padStart(4)}   ${team.padEnd(13).slice(0, 13)}`, { origin: [0.5, 0], color: hl ? 0x6dff6d : 0xd8d0ee });
     });
     this.T(W / 2, VIEW.H - 30, 'ENTER: JOGAR DE NOVO    ESC: MENU', { origin: [0.5, 0], color: 0xb8b0d0 });
-    this.onEnter = () => (r.itemsMode ? this.scene.restart({ page: 'items' }) : this.scene.start('Select', { survival: true, survStyle: !!r.style, survPoints: !!r.points }));
+    this.onEnter = () => (r.itemsMode ? this.scene.restart({ page: 'items' }) : this.scene.start('Select', { survival: true, survStyle: !!r.style, survPoints: !!r.points, survDream: !!r.dream }));
   }
 }

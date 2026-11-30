@@ -20,6 +20,7 @@ import { installLoginPad } from './v3d/loginpad64.js';
 import { installGamepadFix, installHudFix } from './game/robust.js';
 import { installRoster64 } from './v3d/teams64.js';
 import { installEraSelect } from './game/eras.js';
+import './data/dreamteam.js'; // Dream Team 92 (Sobrevivência DREAM TEAM)
 
 // correções e elencos compartilhados com o 64 (antes de criar o jogo)
 installGamepadFix();
