@@ -8,7 +8,7 @@ import { addHoops, heightPixels, playerTexKey, legendTexKey } from '../art/sprit
 import { legendById } from '../data/legends.js';
 import { makeSkills, SHOT_PROFILES } from '../game/skills.js';
 import { benchOf } from '../data/teams.js';
-import { generatePlayerTexture, generateBallTex, generateCourtTex } from '../art/sprites.js';
+import { generatePlayerTexture, generateBallTex, generateCourtTex, BARCELONA_PAL } from '../art/sprites.js';
 import { cosmeticsOf, uniformColors, pgLook, useItems, ITEMS } from '../game/shop.js';
 import { ballFx } from '../game/ballfx.js';
 import { saveProfile } from '../net/backend.js';
@@ -137,7 +137,11 @@ export default class GameScene extends Phaser.Scene {
     // (16-bit) skins da loja em uso pelo seu perfil: quadra, bola, uniforme, tênis e munhequeira
     this.cos = this.v64 ? {} : cosmeticsOf(this.registry.get('profile'));
     let courtKey = this.street ? 'court_street' : 'court';
-    if (!this.street && this.cos.quadra) {
+    // (16-bit) Competitivo DREAM TEAM: quadra especial de Barcelona 92 (vale mais que a skin)
+    if (this.survDream) {
+      courtKey = 'court_barcelona92';
+      if (!this.textures.exists(courtKey)) generateCourtTex(this, courtKey, BARCELONA_PAL);
+    } else if (!this.street && this.cos.quadra) {
       courtKey = `court_${this.cos.quadra.id}`;
       if (!this.textures.exists(courtKey)) generateCourtTex(this, courtKey, this.cos.quadra.pal);
     }
