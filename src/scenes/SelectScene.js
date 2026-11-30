@@ -13,7 +13,7 @@ import { BADGES, badgesOf } from '../data/badges.js';
 import { createChampionship } from '../data/championship.js';
 import { isUnlocked, unlockOf, isTeamUnlocked, historicRequirement, teamBest, lockText, dreamProgress } from '../data/unlocks.js';
 import { DREAM_TEAM, DREAM_ID } from '../data/dreamteam.js';
-import { draftEnter, draftNav, draftNext, drawDraft, draftTex } from '../game/dreamDraft.js';
+import { draftEnter, draftNav, draftNext, drawDraft, draftTex, ratingOf } from '../game/dreamDraft.js';
 import { historicsOf, verIndex, seasonOf } from '../game/eras.js';
 
 const BARS = [['three', '3PT'], ['mid', 'MEI'], ['fin', 'FIN'], ['pass', 'PAS'], ['spd', 'VEL'], ['def', 'DEF']];
@@ -169,6 +169,11 @@ export default class SelectScene extends Phaser.Scene {
           const confs = s === 'home' && this.dreamTab ? ['E', 'W', 'D'] : ['E', 'W'];
           c.conf = confs[(confs.indexOf(c.conf) + dx + confs.length) % confs.length];
           c.idx = 0;
+          this.sel[s + 'D'] = c.conf === 'D';
+          if (c.conf !== 'D') {
+            this.sel[s] = FRANCHISES.indexOf(this.confList(c.conf)[0]);
+            this.sel[s + 'H'] = c.ver === 1;
+          }
         }
         if (dy > 0) c.focus = 'grid';
       } else if (c.focus === 'grid') {
@@ -373,13 +378,19 @@ export default class SelectScene extends Phaser.Scene {
     this.sprite(268, 120, playerTexKey(team.id, 0), 2, { info: team.players[0], colors: team.colors, index: 0 });
     const p0 = team.players[0];
     this.T(286, 84, p0.name.slice(0, 26), { color: 0xffffff });
-    this.T(286, 94, `${p0.nick}  ${fmtHeight(p0.cm)}`, { color: 0xffe14d });
+    this.T(286, 94, `${p0.nick}  ${fmtHeight(p0.cm)}  NOTA ${ratingOf(p0)}`, { color: 0xffe14d });
+    // nota do time (média dos 5)
+    this.T(464, 56, `NOTA ${Math.round(team.players.reduce((a, p) => a + ratingOf(p), 0) / team.players.length)}`, { origin: [1, 0], color: 0xffe14d });
     const bad = badgesOf(p0).map((b) => BADGES[b].name);
     if (bad.length) this.T(286, 104, bad.join(', ').slice(0, 30), { color: 0x6fa0ff });
+    this.T(428, 115, 'NOTA', { origin: [1, 0], color: 0x5a5270 });
+    this.T(464, 115, 'ALT', { origin: [1, 0], color: 0x5a5270 });
     team.players.forEach((p, i) => {
       const ry = 126 + i * 10;
+      const o = ratingOf(p);
       this.T(252, ry, POS[i], { color: 0x7a7290 });
-      this.T(270, ry, p.name.slice(0, 24), { color: i === 0 ? 0xffe14d : 0xd8d0ee });
+      this.T(270, ry, p.name.slice(0, 22), { color: i === 0 ? 0xffe14d : 0xd8d0ee });
+      this.T(428, ry, String(o), { origin: [1, 0], color: o >= 90 ? 0x6dff6d : o >= 80 ? 0xffe14d : 0xb8b0d0 });
       this.T(464, ry, fmtHeight(p.cm), { origin: [1, 0], color: p.cm >= 208 ? 0x6fa0ff : 0xb8b0d0 });
     });
     if (team.dream) {
