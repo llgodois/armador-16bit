@@ -149,7 +149,8 @@ export default class GameScene extends Phaser.Scene {
     this.profile = SHOT_PROFILES[setup.profile] || SHOT_PROFILES.normal;
     // Uniforme alternativo (claro) para o visitante se as cores forem parecidas
     const hex = (s) => [1, 3, 5].map((k) => parseInt(s.slice(k, k + 2), 16));
-    const [a, b2] = [hex(this.homeTeam.colors.jersey), hex(this.awayTeam.colors.jersey)];
+    const homeJersey = this.cos.uniforme ? uniformColors(this.homeTeam, this.cos.uniforme.uni).jersey : this.homeTeam.colors.jersey; // (com o uniforme da loja)
+    const [a, b2] = [hex(homeJersey), hex(this.awayTeam.colors.jersey)];
     const close = Math.hypot(a[0] - b2[0], a[1] - b2[1], a[2] - b2[2]) < 110;
     this.awayColors = close
       ? { jersey: '#eeeeee', dark: '#bdbdbd', trim: this.awayTeam.colors.jersey, shorts: '#e2e2e2', shoes: this.awayTeam.colors.shoes }

@@ -7,7 +7,7 @@
 //   - itens:         profile.team_best["@item:<id>"] = quantos você tem
 // =====================================================================
 // preços: tênis e munhequeira 5 mil (normais) / 10 mil (especiais, duas cores); bolas de 20 mil
-// subindo 10 mil; capacetes de 30 mil subindo 10 mil; quadra e uniforme de 50 mil subindo 20 mil. (a lista já vem do mais barato)
+// subindo 10 mil; capacetes de 30 mil subindo 10 mil; quadra e uniforme de 50 mil subindo 20 mil (uniformes de seleção: cores fixas). (a lista já vem do mais barato)
 const K = 1000;
 
 export const SKIN_CATS = [
@@ -77,9 +77,28 @@ export const SKINS = [
     id: 'quadra_retro', cat: 'quadra', n: 2, name: 'QUADRA RETRO 90', price: 90 * K,
     pal: { woods: ['#d9a868', '#d2a060', '#e0b274', '#d6a464'], grain: '#b8854a', paint: '#1aa39a', paintLine: '#14857e', apron: '#7a1f6a', line: '#fbf6ea' },
   },
+  { id: 'quadra_azul', cat: 'quadra', n: 4, name: 'QUADRA AZUL', price: 110 * K, pal: { woods: ['#2f5fb8','#2b58ad','#3466c2','#2d5bb3'], grain: '#24498f', paint: '#e8b923', paintLine: '#c99a12', apron: '#16233f', line: '#ffffff' } },
+  { id: 'quadra_rua', cat: 'quadra', n: 5, name: 'QUADRA DE RUA (ASFALTO)', price: 130 * K, pal: { woods: ['#55585e','#505359','#5a5d63','#52555b'], grain: '#45484d', paint: '#c0392b', paintLine: '#a83123', apron: '#2a2b2f', line: '#f4f4f4' } },
+  { id: 'quadra_brasil', cat: 'quadra', n: 6, name: 'QUADRA BRASIL', price: 150 * K, pal: { woods: ['#c98a4c','#c08043','#d19459','#c58648'], grain: '#a76a35', paint: '#1f9a4a', paintLine: '#187a3a', apron: '#f2c418', line: '#ffffff' } },
+  { id: 'quadra_eua', cat: 'quadra', n: 7, name: 'QUADRA EUA', price: 170 * K, pal: { woods: ['#d6a464','#cf9c5c','#dcad70','#d3a060'], grain: '#b8854a', paint: '#1c2f6e', paintLine: '#15245a', apron: '#b3202a', line: '#ffffff' } },
+  { id: 'quadra_neon', cat: 'quadra', n: 8, name: 'QUADRA NEON', price: 190 * K, pal: { woods: ['#17121f','#141019','#1b1524','#16111d'], grain: '#0d0a12', paint: '#ff2fa8', paintLine: '#c71f82', apron: '#0a0810', line: '#3affe0' } },
+  { id: 'quadra_gelo', cat: 'quadra', n: 9, name: 'QUADRA DE GELO', price: 210 * K, pal: { woods: ['#dff4ff','#d6efff','#e8f8ff','#dbf2ff'], grain: '#b9ddf0', paint: '#6fc3f0', paintLine: '#4aa8dc', apron: '#2a5a7a', line: '#2a62e0' } },
+  { id: 'quadra_praia', cat: 'quadra', n: 10, name: 'QUADRA DE PRAIA (AREIA)', price: 230 * K, pal: { woods: ['#ecd29a','#e6ca8e','#f1d9a6','#e9ce94'], grain: '#d4b474', paint: '#1aa3c9', paintLine: '#1588a8', apron: '#1a7a9a', line: '#ffffff' } },
+  { id: 'quadra_roxa', cat: 'quadra', n: 11, name: 'QUADRA ROXA E DOURADA', price: 250 * K, pal: { woods: ['#d9a868','#d2a060','#e0b274','#d6a464'], grain: '#b8854a', paint: '#552583', paintLine: '#3f1b63', apron: '#fdb927', line: '#ffffff' } },
+  { id: 'quadra_ouro', cat: 'quadra', n: 12, name: 'QUADRA DOURADA', price: 270 * K, pal: { woods: ['#e8bd4a','#dfb240','#efc756','#e4b846'], grain: '#c4962a', paint: '#151515', paintLine: '#000000', apron: '#151515', line: '#fff2b0' } },
   { id: 'uni_preto', cat: 'uniforme', n: 1, name: 'UNIFORME PRETO', price: 50 * K, uni: 'preto' },
   { id: 'uni_branco', cat: 'uniforme', n: 3, name: 'UNIFORME BRANCO', price: 70 * K, uni: 'branco' },
   { id: 'uni_retro', cat: 'uniforme', n: 2, name: 'UNIFORME RETRO (CORES INVERTIDAS)', price: 90 * K, uni: 'retro' },
+  { id: 'uni_eua', cat: 'uniforme', n: 4, name: 'SELECAO AMERICANA (BRANCO)', price: 110 * K, uni: { jersey: '#f4f4f4', dark: '#cfd3dc', trim: '#1c2f6e', shorts: '#f4f4f4', shoes: '#1c2f6e' } },
+  { id: 'uni_eua_azul', cat: 'uniforme', n: 5, name: 'SELECAO AMERICANA (AZUL)', price: 130 * K, uni: { jersey: '#1c2f6e', dark: '#132150', trim: '#e0302a', shorts: '#1c2f6e', shoes: '#f4f4f4' } },
+  { id: 'uni_brasil', cat: 'uniforme', n: 6, name: 'SELECAO BRASILEIRA (AMARELO)', price: 150 * K, uni: { jersey: '#f2c418', dark: '#c99f0c', trim: '#1f9a4a', shorts: '#1f4fb0', shoes: '#1f9a4a' } },
+  { id: 'uni_brasil_azul', cat: 'uniforme', n: 7, name: 'SELECAO BRASILEIRA (AZUL)', price: 170 * K, uni: { jersey: '#1f4fb0', dark: '#163a85', trim: '#f2c418', shorts: '#f4f4f4', shoes: '#f2c418' } },
+  { id: 'uni_argentina', cat: 'uniforme', n: 8, name: 'SELECAO ARGENTINA', price: 190 * K, uni: { jersey: '#8fd0ff', dark: '#5fb0e8', trim: '#f4f4f4', shorts: '#151515', shoes: '#f4f4f4' } },
+  { id: 'uni_espanha', cat: 'uniforme', n: 9, name: 'SELECAO ESPANHOLA', price: 210 * K, uni: { jersey: '#c8102e', dark: '#9a0c23', trim: '#f2c418', shorts: '#c8102e', shoes: '#f2c418' } },
+  { id: 'uni_franca', cat: 'uniforme', n: 10, name: 'SELECAO FRANCESA', price: 230 * K, uni: { jersey: '#1c3f94', dark: '#142e6e', trim: '#e0302a', shorts: '#1c3f94', shoes: '#f4f4f4' } },
+  { id: 'uni_servia', cat: 'uniforme', n: 11, name: 'SELECAO SERVIA', price: 250 * K, uni: { jersey: '#c6363c', dark: '#9a282d', trim: '#f4f4f4', shorts: '#0c4076', shoes: '#f4f4f4' } },
+  { id: 'uni_lituania', cat: 'uniforme', n: 12, name: 'SELECAO LITUANA', price: 270 * K, uni: { jersey: '#006a44', dark: '#004f32', trim: '#fdb913', shorts: '#006a44', shoes: '#fdb913' } },
+  { id: 'uni_canada', cat: 'uniforme', n: 13, name: 'SELECAO CANADENSE', price: 290 * K, uni: { jersey: '#e0302a', dark: '#b02018', trim: '#f4f4f4', shorts: '#e0302a', shoes: '#151515' } },
 ];
 
 // Itens de uso único (submodo COM ITENS): escolhidos antes da partida e gastos nela.
@@ -140,6 +159,7 @@ export function useItems(p, ids) {
 // cores do uniforme alternativo a partir das cores do time
 export function uniformColors(team, uni) {
   const c = team.colors;
+  if (uni && typeof uni === 'object') return { ...uni }; // seleções: cores fixas
   if (uni === 'preto') return { jersey: '#1a1a1e', dark: '#0d0d10', trim: c.jersey, shorts: '#1a1a1e', shoes: c.shoes || c.trim };
   if (uni === 'branco') return { jersey: '#f2f2f2', dark: '#cfcfcf', trim: c.jersey, shorts: '#e8e8e8', shoes: c.shoes || c.trim };
   // retrô: as cores invertidas (o detalhe vira a camisa)
