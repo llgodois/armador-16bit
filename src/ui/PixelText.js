@@ -37,8 +37,14 @@ export default class PixelText {
         : scene.add.bitmapText(x + scale, y + scale, 'pixel', str).setTint(shadow).setScale(scale).setOrigin(ox, oy).setDepth(depth).setScrollFactor(scroll);
     this.main = scene.add.bitmapText(x, y, 'pixel', str).setTint(color).setScale(scale).setOrigin(ox, oy).setDepth(depth).setScrollFactor(scroll);
   }
+  // (texto de uma tela que já fechou: o Phaser apagou os dados da fonte e mexer nele travava o jogo
+  //  com "Cannot read properties of null (reading 'chars')" — agora é simplesmente ignorado)
+  get alive() {
+    return !!(this.main && this.main.scene);
+  }
   each(fn) {
-    if (this.shadow) fn(this.shadow, true);
+    if (!this.alive) return this;
+    if (this.shadow && this.shadow.scene) fn(this.shadow, true);
     fn(this.main, false);
     return this;
   }
@@ -47,12 +53,12 @@ export default class PixelText {
     return this.each((o) => o.text !== s && o.setText(s));
   }
   setColor(c) {
-    this.main.setTint(themeTint(c));
+    if (this.alive) this.main.setTint(themeTint(c));
     return this;
   }
   setPosition(x, y) {
     if (this.modern) {
-      this.main.setPosition(x, y + this.dy);
+      if (this.alive) this.main.setPosition(x, y + this.dy);
       return this;
     }
     return this.each((o, sh) => o.setPosition(Math.round(x) + (sh ? this.scale : 0), Math.round(y) + (sh ? this.scale : 0)));
@@ -73,7 +79,7 @@ export default class PixelText {
     return this.main.y - this.dy;
   }
   get width() {
-    return this.main.width;
+    return this.alive ? this.main.width : 0;
   }
   destroy() {
     this.each((o) => o.destroy());
