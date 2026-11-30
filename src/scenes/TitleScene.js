@@ -291,7 +291,7 @@ export default class TitleScene extends Phaser.Scene {
       if (a === 'settings') return this.scene.restart({ mode: 'settings' });
       if (a === 'arcade') this.scene.start('Select', { champ: false });
       else if (a === 'champ') this.scene.start('Select', { champ: true });
-      else if (a === 'competitive') this.scene.start('Competitive');
+      else if (a === 'competitive') this.scene.start('Competitive', { page: 'menu' }); // (sempre na escolha do modo: sem dados o Phaser reaproveita os da última vez)
       else if (a === 'account') this.scene.start('Login');
       else if (a === 'practice') this.scene.start('Training', { tab: 'free' });
       else if (a === 'continue') this.scene.start('Championship');
