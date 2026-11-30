@@ -159,9 +159,22 @@ export default class CompetitiveScene extends Phaser.Scene {
     // 16-bit: ESQ/DIR alterna o ranking CLASSICO / ESTILO / PONTOS
     const MODES = ['classico', 'estilo', 'pontos', 'itens', 'dream'];
     const rmode = THEME.modern ? null : this.rankMode || 'classico';
-    this.header(rmode ? `RANKING ${rmode.toUpperCase()}` : 'RANKING', 0x6fa0ff);
+    this.header('RANKING', 0x6fa0ff);
     if (rmode) {
-      this.T(VIEW.W / 2, 30, '< ESQ/DIR: CLASSICO / ESTILO / PONTOS / ITENS / DREAM >', { origin: [0.5, 0], color: 0x7a7290 });
+      // abas dos modos (ESQ/DIR troca)
+      const NAMES = { classico: 'CLASSICO', estilo: 'ESTILO', pontos: 'PONTOS', itens: 'COM ITENS', dream: 'DREAM TEAM' };
+      const COLORS = { classico: 0x6dff6d, estilo: 0x3ad6ff, pontos: 0xffb24d, itens: 0xff7bd5, dream: 0xffd23a };
+      const widths = MODES.map((m) => NAMES[m].length * 6 + 12);
+      let tx = Math.round((W - widths.reduce((a, b) => a + b, 0) - 4 * (MODES.length - 1)) / 2);
+      MODES.forEach((m, i) => {
+        const on = m === rmode;
+        if (on) {
+          this.g.fillStyle(COLORS[m], 0.22).fillRect(tx, 33, widths[i], 11);
+          this.g.fillStyle(COLORS[m], 1).fillRect(tx, 43, widths[i], 1);
+        }
+        this.T(tx + widths[i] / 2, 35, NAMES[m], { origin: [0.5, 0], color: on ? COLORS[m] : 0x5a5270 });
+        tx += widths[i] + 4;
+      });
       this.onNav = (dy, dx) => {
         if (!dx) return;
         this.rankMode = MODES[(MODES.indexOf(rmode) + dx + MODES.length) % MODES.length];
@@ -172,7 +185,7 @@ export default class CompetitiveScene extends Phaser.Scene {
     const gen = this.gen;
     const loading = this.T(W / 2, 100, 'CARREGANDO...', { origin: [0.5, 0], color: 0xb8b0d0 });
     this.onEnter = () => this.scene.restart({ page: 'menu' });
-    const rows = await topScores(15, rmode);
+    const rows = await topScores(THEME.modern ? 15 : 12, rmode);
     if (!this.sys.isActive() || gen !== this.gen) return;
     loading.destroy();
     if (!rows) return this.T(W / 2, 100, 'SEM CONEXAO COM O SERVIDOR', { origin: [0.5, 0], color: 0xff7b6b });
@@ -188,16 +201,40 @@ export default class CompetitiveScene extends Phaser.Scene {
       this.T(W / 2, VIEW.H - 30, 'ENTER / ESC VOLTAR', { origin: [0.5, 0], color: 0xb8b0d0 });
       return;
     }
-    this.T(16, 44, '#  JOGADOR      PTS CESTAS ASSIST  ARMADOR          TIME', { color: 0x7a7290 });
-    rows.forEach((r, i) => {
+    // tabela: colunas fixas, linhas alternadas, pódio colorido
+    const dream = rmode === 'dream';
+    const COL = { pos: 24, name: 36, pts: 162, fgm: 210, ast: 256, pg: 274, team: 374 };
+    const head = 0x7a7290;
+    this.T(COL.pos, 50, '#', { origin: [1, 0], color: head });
+    this.T(COL.name, 50, 'JOGADOR', { color: head });
+    this.T(COL.pts, 50, 'PTS', { origin: [1, 0], color: head });
+    this.T(COL.fgm, 50, 'CESTAS', { origin: [1, 0], color: head });
+    this.T(COL.ast, 50, 'ASSIST', { origin: [1, 0], color: head });
+    this.T(COL.pg, 50, dream ? 'ESCALACAO' : 'ARMADOR', { color: head });
+    if (!dream) this.T(COL.team, 50, 'TIME', { color: head });
+    this.g.fillStyle(0x3a3352, 1).fillRect(14, 60, W - 28, 1);
+    const MEDAL = [0xffd23a, 0xc8ccd4, 0xc98a4c];
+    rows.slice(0, 12).forEach((r, i) => {
+      const y = 66 + i * 14;
       const me = this.profile && r.name === this.profile.name;
       const hl = highlight && r.name === highlight.name && r.score === highlight.score;
+      if (i % 2 === 0) this.g.fillStyle(0xffffff, 0.04).fillRect(14, y - 3, W - 28, 14);
+      if (hl || me) this.g.fillStyle(hl ? 0x6dff6d : 0xffe14d, hl ? 0.16 : 0.08).fillRect(14, y - 3, W - 28, 14);
+      const c = hl ? 0x6dff6d : me ? 0xffe14d : 0xd8d0ee;
       // o campo "pg" guarda "Armador | Time"
       const [pg, team] = String(r.pg || '').split(' | ');
-      const line = `${String(i + 1).padStart(2)} ${r.name.padEnd(12).slice(0, 12)} ${String(r.score).padStart(3)} ${String(r.baskets).padStart(6)} ${String(r.assists).padStart(6)}  ${rmode === 'dream' ? (team || '-').slice(0, 30) : `${(pg || '').padEnd(16).slice(0, 16)} ${(team || '-').slice(0, 13)}`}`;
-      this.T(16, 56 + i * 11, line, { color: hl ? 0x6dff6d : me ? 0xffe14d : 0xd8d0ee });
+      this.T(COL.pos, y, String(i + 1), { origin: [1, 0], color: i < 3 ? MEDAL[i] : 0x7a7290 });
+      this.T(COL.name, y, String(r.name).slice(0, 13), { color: i < 3 && !hl && !me ? MEDAL[i] : c });
+      this.T(COL.pts, y, String(r.score), { origin: [1, 0], color: i < 3 ? MEDAL[i] : 0xffffff });
+      this.T(COL.fgm, y, String(r.baskets), { origin: [1, 0], color: c });
+      this.T(COL.ast, y, String(r.assists), { origin: [1, 0], color: c });
+      if (dream) this.T(COL.pg, y, (team || '-').slice(0, 32), { color: 0x6fa0ff });
+      else {
+        this.T(COL.pg, y, (pg || '-').slice(0, 16), { color: 0xb8b0d0 });
+        this.T(COL.team, y, (team || '-').slice(0, 14), { color: 0x6fa0ff });
+      }
     });
-    this.T(W / 2, VIEW.H - 30, 'ENTER / ESC VOLTAR', { origin: [0.5, 0], color: 0xb8b0d0 });
+    this.T(W / 2, VIEW.H - 22, 'ESQ/DIR: OUTRO MODO     ENTER/ESC: VOLTAR', { origin: [0.5, 0], color: 0x7a7290 });
   }
 
   pageLegends() {
