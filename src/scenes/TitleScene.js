@@ -128,7 +128,7 @@ export default class TitleScene extends Phaser.Scene {
     else {
       const INFO = {
         arcade: ['ARCADE', 'JOGUE PARTIDAS RAPIDAS', 'ball', ['ESCOLHA OS DOIS TIMES.', 'QUEM FIZER 21 VENCE.']],
-        competitive: ['COMPETITIVO', 'MOSTRE SEU TALENTO', 'trophy', ['SOBREVIVENCIA, 3 VIDAS,', 'LOJA E DREAM TEAM.']],
+        competitive: ['COMPETITIVO (SOBREVIVENCIA)', 'MOSTRE SEU TALENTO', 'trophy', ['SOBREVIVENCIA, 3 VIDAS,', 'LOJA E DREAM TEAM.']],
         career: ['CARREIRA', 'CONSTRUA SUA HISTORIA', 'jersey', ['DA FACULDADE A NBA:', 'DRAFT, TEMPORADAS E MAIS.']],
         franchise: ['FRANQUIA', 'MONTE SEU TIME', 'people', ['VOCE MANDA NO TIME:', 'TROCAS, DRAFT, TEMPORADA.']],
         champ: ['CAMPEONATO', 'MATA-MATA ATE O TITULO', 'medal', ['MATA-MATA: JOGO UNICO', 'OU MELHOR DE 3.']],
