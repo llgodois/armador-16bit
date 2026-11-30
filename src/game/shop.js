@@ -8,6 +8,8 @@
 // =====================================================================
 // preços: tênis e munhequeira 5 mil (normais) / 10 mil (especiais, duas cores); bolas de 20 mil
 // subindo 10 mil; capacetes de 30 mil subindo 10 mil; quadra e uniforme de 50 mil subindo 20 mil (uniformes de seleção: cores fixas). (a lista já vem do mais barato)
+import { FANTASIAS, HELMETS_FANT } from './costumes.js';
+
 const K = 1000;
 
 export const SKIN_CATS = [
@@ -17,11 +19,12 @@ export const SKIN_CATS = [
   { id: 'bola', name: 'BOLA' },
   { id: 'quadra', name: 'QUADRA' },
   { id: 'uniforme', name: 'UNIFORME' },
+  { id: 'fantasia', name: 'FANTASIA (SO O SEU ARMADOR)' },
 ];
 
 // n = número fixo da skin dentro da categoria (é o que fica salvo como "em uso": nunca renumerar)
 // color2 = segunda cor (tênis: a sola · faixa: as listras)
-export const SKINS = [
+const BASE_SKINS = [
   { id: 'tenis_preto', cat: 'tenis', n: 1, name: 'TENIS PRETO', price: 5 * K, color: '#151515' },
   { id: 'tenis_branco', cat: 'tenis', n: 5, name: 'TENIS BRANCO', price: 5 * K, color: '#f4f4f4' },
   { id: 'tenis_vermelho', cat: 'tenis', n: 4, name: 'TENIS VERMELHO', price: 5 * K, color: '#e0302a' },
@@ -100,6 +103,8 @@ export const SKINS = [
   { id: 'uni_lituania', cat: 'uniforme', n: 12, name: 'SELECAO LITUANA', price: 270 * K, uni: { jersey: '#006a44', dark: '#004f32', trim: '#fdb913', shorts: '#006a44', shoes: '#fdb913' } },
   { id: 'uni_canada', cat: 'uniforme', n: 13, name: 'SELECAO CANADENSE', price: 290 * K, uni: { jersey: '#e0302a', dark: '#b02018', trim: '#f4f4f4', shorts: '#e0302a', shoes: '#151515' } },
 ];
+// + capacetes das fantasias e as fantasias (src/game/costumes.js)
+export const SKINS = [...BASE_SKINS, ...HELMETS_FANT, ...FANTASIAS];
 
 // Itens de uso único (submodo COM ITENS): escolhidos antes da partida e gastos nela.
 export const ITEMS = [
@@ -154,6 +159,22 @@ export function useItems(p, ids) {
   const t = { ...tb(p) };
   for (const id of ids) t[`@item:${id}`] = Math.max(0, (t[`@item:${id}`] || 0) - 1);
   p.team_best = t;
+}
+
+// Visual do SEU armador: cores do uniforme + tênis, munhequeira, capacete ou a FANTASIA (que troca tudo;
+// herói já vem com máscara e ignora o capacete). cos = { tenis, banda, capacete, fantasia } em uso.
+export function pgLook(base, cos) {
+  const f = cos.fantasia;
+  if (f) {
+    const c = { ...base, ...f.look, fant: f.fant, helmet: f.helmet || (!f.hero && cos.capacete ? cos.capacete.helmet : null) };
+    if (!f.hero && cos.banda && !f.fant.gloves) Object.assign(c, { band: cos.banda.color, band2: cos.banda.color2 });
+    return c;
+  }
+  const c = { ...base };
+  if (cos.tenis) Object.assign(c, { shoes: cos.tenis.color, shoes2: cos.tenis.color2 });
+  if (cos.banda) Object.assign(c, { band: cos.banda.color, band2: cos.banda.color2 });
+  if (cos.capacete) c.helmet = cos.capacete.helmet;
+  return c;
 }
 
 // cores do uniforme alternativo a partir das cores do time

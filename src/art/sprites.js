@@ -103,7 +103,7 @@ function rng(seed) {
 
 // ------------------------------------------------------------- capacetes (loja)
 // h = { kind, a: cor principal, b: detalhe, v: viseira/grade } · a/b = 'time' usa as cores do uniforme
-function drawHelmet(r, pal, b, back) {
+function drawHelmet(r, pal, b, back, skin) {
   const h = pal.helmet;
   const A = h.a === 'time' ? pal.jersey : h.a;
   const B = h.b === 'time' ? pal.trim : h.b;
@@ -164,6 +164,145 @@ function drawHelmet(r, pal, b, back) {
       if (!back) r(5, y(3), 6, 4, V);
       r(5, y(8), 6, 1, B);
       break;
+    // ---- capacetes das fantasias
+    case 'pirata': // chapéu de três pontas com caveira
+      r(5, y(0), 6, 2, A);
+      r(3, y(2), 10, 1, A);
+      r(4, y(3), 8, 1, A);
+      if (!back) r(7, y(1), 2, 1, B);
+      break;
+    case 'romano': // elmo de gladiador com crista
+      r(6, y(1), 4, 1, A);
+      r(5, y(2), 6, 3, A);
+      r(5, y(5), 1, 3, A);
+      r(10, y(5), 1, 3, A);
+      if (back) r(5, y(5), 6, 3, A);
+      r(6, y(-1), 4, 2, B);
+      break;
+    case 'kabuto': // samurai: abas e chifre dourado
+      r(5, y(1), 6, 1, A);
+      r(4, y(2), 8, 3, A);
+      r(3, y(4), 1, 3, A);
+      r(12, y(4), 1, 3, A);
+      r(6, y(0), 1, 1, B);
+      r(9, y(0), 1, 1, B);
+      r(5, y(-1), 1, 1, B);
+      r(10, y(-1), 1, 1, B);
+      if (!back) r(7, y(1), 2, 1, B);
+      break;
+    case 'ninja': // capuz que só mostra os olhos
+      r(6, y(2), 4, 1, A);
+      r(5, y(3), 6, 6, A);
+      r(7, y(9), 2, 1, A);
+      if (!back) {
+        r(5, y(6), 6, 1, skin);
+        r(6, y(6), 1, 1, '#1a1222');
+        r(9, y(6), 1, 1, '#1a1222');
+      } else r(11, y(4), 1, 2, B || A);
+      break;
+    case 'hoquei': // casco com grade
+      r(6, y(1), 4, 1, A);
+      r(4, y(2), 8, 3, A);
+      if (back) r(4, y(5), 8, 3, A);
+      else {
+        r(5, y(5), 6, 1, V);
+        r(5, y(8), 6, 1, V);
+        r(5, y(5), 1, 4, V);
+        r(10, y(5), 1, 4, V);
+        r(7, y(5), 2, 4, V);
+      }
+      break;
+    case 'bone': // boné de beisebol
+      r(6, y(1), 4, 1, A);
+      r(5, y(2), 6, 2, A);
+      if (!back) r(5, y(4), 7, 1, B);
+      else r(7, y(3), 2, 1, B);
+      break;
+    case 'moto': // fechado, viseira grande
+      r(6, y(1), 4, 1, A);
+      r(4, y(2), 8, 7, A);
+      r(4, y(2), 8, 1, B);
+      if (!back) r(5, y(4), 6, 3, V);
+      break;
+    // ---- máscaras dos heróis (v = olhos)
+    case 'mascara': // cabeça toda coberta
+      r(6, y(2), 4, 1, A);
+      r(5, y(3), 6, 6, A);
+      r(7, y(9), 2, 1, A);
+      if (h.ears) {
+        r(5, y(1), 1, 2, A);
+        r(10, y(1), 1, 2, A);
+      }
+      if (h.antennas) {
+        r(5, y(0), 1, 2, B);
+        r(10, y(0), 1, 2, B);
+      }
+      if (!back) {
+        if (h.patch) {
+          r(5, y(5), 2, 2, B);
+          r(9, y(5), 2, 2, B);
+          r(6, y(5), 1, 1, V);
+          r(9, y(5), 1, 1, V);
+        } else if (h.big) {
+          r(5, y(5), 2, 2, V);
+          r(9, y(5), 2, 2, V);
+        } else {
+          r(6, y(6), 1, 1, V);
+          r(9, y(6), 1, 1, V);
+        }
+        if (h.plate) {
+          r(6, y(4), 4, 4, B);
+          r(6, y(5), 1, 1, V);
+          r(9, y(5), 1, 1, V);
+        }
+      }
+      break;
+    case 'capuz': // máscara até o nariz (boca e queixo de fora)
+      r(6, y(1), 4, 1, A);
+      if (back) r(5, y(2), 6, 7, A);
+      else {
+        r(5, y(2), 6, 5, A);
+        r(6, y(6), 1, 1, V);
+        r(9, y(6), 1, 1, V);
+        if (h.letter) r(7, y(3), 2, 1, B);
+      }
+      if (h.ears) {
+        r(5, y(0), 1, 2, A);
+        r(10, y(0), 1, 2, A);
+      }
+      if (h.wings) {
+        r(4, y(3), 1, 2, B);
+        r(11, y(3), 1, 2, B);
+      }
+      if (h.points) {
+        r(4, y(1), 1, 3, B);
+        r(11, y(1), 1, 3, B);
+      }
+      break;
+    case 'domino': // máscara só nos olhos
+      r(5, y(6), 6, 1, A);
+      if (!back) {
+        r(6, y(6), 1, 1, V);
+        r(9, y(6), 1, 1, V);
+      }
+      break;
+    case 'tiara':
+      r(5, y(3), 6, 1, A);
+      if (!back) r(7, y(3), 2, 1, B);
+      break;
+    case 'thor': // capacete alado
+      r(6, y(1), 4, 1, A);
+      r(5, y(2), 6, 2, A);
+      r(4, y(1), 1, 2, B);
+      r(11, y(1), 1, 2, B);
+      r(3, y(0), 1, 1, B);
+      r(12, y(0), 1, 1, B);
+      break;
+    case 'visor': // ciclope: tiara de cabelo de fora e viseira nos olhos
+      r(6, y(1), 4, 1, A);
+      r(5, y(2), 6, 2, A);
+      r(5, y(6), 6, 1, back ? A : V);
+      break;
     default:
       break;
   }
@@ -179,9 +318,35 @@ const POSES = [
   { bob: -2, lLift: 1, rLift: 1, armsUp: true },     // arremesso
 ];
 
+// símbolos do peito das fantasias (4x3 pixels; x = cor, y = cor 2)
+const CHEST = {
+  spider: ['x..x', '.xx.', 'x..x'],
+  bat: ['x..x', 'xxxx', '.xx.'],
+  reactor: ['.xx.', '.xx.', '....'],
+  S: ['yxxx', 'yxxy', 'xxxy'],
+  star: ['.xx.', 'xxxx', 'x..x'],
+  cross: ['.xx.', 'xxxx', '.xx.'],
+  eagle: ['x..x', '.xx.', '....'],
+  bolt: ['yyxy', 'yxyy', 'xyyy'],
+  lantern: ['.xx.', 'x..x', '.xx.'],
+  necklace: ['x..x', '.xx.', '....'],
+  dot: ['....', '.xx.', '.xx.'],
+  discs: ['x..x', '....', 'x..x'],
+  amulet: ['....', '.xx.', '....'],
+  panel: ['....', 'xy..', '....'],
+  zip: ['.x..', '.x..', '.x..'],
+  X: ['x..x', '.xx.', 'x..x'],
+};
+
 // hp = pixels extras de altura (0..5): metade vai para o tronco, metade para as pernas.
-function drawPlayerFrame(ctx, ox, pal, skin, hair, view, pose, hp) {
+// pal.fant (loja: FANTASIA) = { skin, hair, longHair, mouth, arms, gloves, legs, noSocks, pads, cape, belt,
+//   stripes, stripeRows, pin, vest, chest, chestC, chestC2, skirt, skirtB, armStripe, claws, backpack, swords, noNeck, number }
+function drawPlayerFrame(ctx, ox, pal, skin0, hair0, view, pose, hp) {
   const r = rectFn(ctx, ox, 0);
+  const f = pal.fant || null;
+  const F = f || {};
+  const skin = F.skin || skin0;
+  const hair = F.hair || hair0;
   const ht = Math.floor(hp / 2);
   const S = FRAME_H - 24 - hp; // deslocamento do topo
   const b = pose.bob + S;
@@ -200,60 +365,136 @@ function drawPlayerFrame(ctx, ox, pal, skin, hair, view, pose, hp) {
     r(10, 4 + b, 1, 1, hair);
     r(6, 6 + b, 1, 1, OUTLINE);
     r(9, 6 + b, 1, 1, OUTLINE);
+    if (F.longHair) {
+      r(4, 4 + b, 1, 5, hair);
+      r(11, 4 + b, 1, 5, hair);
+    }
+    if (F.mouth) r(6, 7 + b, 4, 1, F.mouth);
   }
   r(7, 9 + b, 2, 1, skin);
-  // (loja) faixa na cabeça
-  if (pal.band && !pal.helmet) for (let k = 0; k < 6; k++) r(5 + k, 4 + b, 1, 1, pal.band2 && k % 2 ? pal.band2 : pal.band);
-  if (pal.helmet) drawHelmet(r, pal, b, back);
+  // (loja) faixa na cabeça / capacete / máscara
+  if (pal.band && !pal.helmet && !F.gloves) for (let k = 0; k < 6; k++) r(5 + k, 4 + b, 1, 1, pal.band2 && k % 2 ? pal.band2 : pal.band);
+  if (pal.helmet) drawHelmet(r, pal, b, back, skin);
 
   // Camisa (mais comprida nos altos)
   const wide = hp >= 4 ? 1 : 0; // grandalhões têm ombros mais largos
   r(5 - wide, 10 + b, 6 + wide * 2, 6 + ht, pal.jersey);
   r(4 - wide, 11 + b, 8 + wide * 2, 5 + ht, pal.jersey);
   r(10, 11 + b, 2 + wide, 5 + ht, pal.dark);
+  const number = !f || F.number;
   if (back) {
-    r(7, 11 + b, 2, 3, pal.trim);
+    if (F.vest) r(4 - wide, 11 + b, 8 + wide * 2, 5 + ht, F.vest);
+    if (number) r(7, 11 + b, 2, 3, pal.trim);
+    if (F.longHair) r(5, 8 + b, 6, 3, hair);
   } else {
-    r(6, 10 + b, 1, 1, pal.trim);
-    r(9, 10 + b, 1, 1, pal.trim);
-    r(7, 10 + b, 2, 1, skin);
-    r(7, 12 + b, 2, 2, pal.trim);
+    if (!F.noNeck) {
+      r(6, 10 + b, 1, 1, pal.trim);
+      r(9, 10 + b, 1, 1, pal.trim);
+      r(7, 10 + b, 2, 1, skin);
+    }
+    if (number) r(7, 12 + b, 2, 2, pal.trim);
+  }
+  if (f) {
+    if (F.stripes) for (const k of F.stripeRows || [0, 2, 4]) if (k <= 4 + ht) r(4 - wide, 11 + b + k, 8 + wide * 2, 1, F.stripes);
+    if (F.pin) {
+      r(6, 10 + b, 1, 6 + ht, F.pin);
+      r(9, 10 + b, 1, 6 + ht, F.pin);
+    }
+    if (F.vest && !back) {
+      r(4 - wide, 11 + b, 2, 5 + ht, F.vest);
+      r(10, 11 + b, 2 + wide, 5 + ht, F.vest);
+    }
+    if (F.chest && !back) {
+      const pat = CHEST[F.chest] || [];
+      pat.forEach((row, yy) => [...row].forEach((ch, xx) => {
+        if (ch === 'x') r(6 + xx, 11 + b + yy, 1, 1, F.chestC || pal.trim);
+        else if (ch === 'y') r(6 + xx, 11 + b + yy, 1, 1, F.chestC2 || pal.jersey);
+      }));
+    }
+    if (F.belt) r(4 - wide, 15 + b + ht, 8 + wide * 2, 1, F.belt);
+    if (F.cape && !back) {
+      r(4 - wide, 10 + b, 1, 1, F.cape);
+      r(11 + wide, 10 + b, 1, 1, F.cape);
+    }
   }
 
-  // Braços
+  // Braços (mangas e luvas das fantasias)
+  const armC = F.arms || skin;
+  const hand = F.gloves || armC;
   if (pose.armsUp) {
-    r(3 - wide, Math.max(0, 3 + b), 1, 8, skin);
-    r(12 + wide, Math.max(0, 3 + b), 1, 8, skin);
-    r(4 - wide, Math.max(0, 2 + b), 1, 2, skin);
-    r(11 + wide, Math.max(0, 2 + b), 1, 2, skin);
+    r(3 - wide, Math.max(0, 3 + b), 1, 8, armC);
+    r(12 + wide, Math.max(0, 3 + b), 1, 8, armC);
+    r(4 - wide, Math.max(0, 2 + b), 1, 2, hand);
+    r(11 + wide, Math.max(0, 2 + b), 1, 2, hand);
   } else {
-    r(3 - wide, 11 + b + pose.lArm, 1, 5 + ht, skin);
-    r(12 + wide, 11 + b + pose.rArm, 1, 5 + ht, skin);
+    r(3 - wide, 11 + b + pose.lArm, 1, 4 + ht, armC);
+    r(12 + wide, 11 + b + pose.rArm, 1, 4 + ht, armC);
+    r(3 - wide, 15 + b + ht + pose.lArm, 1, 1, hand);
+    r(12 + wide, 15 + b + ht + pose.rArm, 1, 1, hand);
+    if (F.armStripe) {
+      r(3 - wide, 13 + b + pose.lArm, 1, 1, F.armStripe);
+      r(12 + wide, 13 + b + pose.rArm, 1, 1, F.armStripe);
+    }
+    if (F.claws) {
+      r(3 - wide, 16 + b + ht + pose.lArm, 1, 2, F.claws);
+      r(12 + wide, 16 + b + ht + pose.rArm, 1, 2, F.claws);
+    }
     // (loja) munhequeiras
-    if (pal.band) {
+    if (pal.band && !F.gloves) {
       r(3 - wide, 14 + b + ht + pose.lArm, 1, 1, pal.band);
       r(12 + wide, 14 + b + ht + pose.rArm, 1, 1, pal.band);
     }
   }
+  if (F.pads) r(3 - wide, 10 + b, 10 + wide * 2, 2, F.pads);
 
   // Short
   const sy = 16 + b + ht;
   r(4, sy, 8, 3, pal.shorts);
-  r(4, sy, 1, 3, pal.trim);
-  r(11, sy, 1, 3, pal.trim);
+  if (!f) {
+    r(4, sy, 1, 3, pal.trim);
+    r(11, sy, 1, 3, pal.trim);
+  }
   ctx.clearRect(ox + 7, sy + 2, 2, 1);
 
   // Pernas, meias, tênis (pé sempre na última linha)
+  const legC = F.legs || skin;
+  const sock = F.legs || (F.noSocks ? skin : '#f4f4f4');
   const leg = (x, lift) => {
     const top = sy + 3;
     const foot = FRAME_H - 2 - lift;
-    r(x, top, 2, Math.max(1, foot - top), skin);
-    r(x, foot - 1, 2, 1, '#f4f4f4');
+    r(x, top, 2, Math.max(1, foot - top), legC);
+    r(x, foot - 1, 2, 1, sock);
     r(x === 5 ? 4 : 9, foot, 3, 2, pal.shoes);
     if (pal.shoes2) r(x === 5 ? 4 : 9, foot + 1, 3, 1, pal.shoes2);
   };
   leg(5, pose.lLift);
   leg(9, pose.rLift);
+
+  if (!f) return;
+  // saiote (gladiador, samurai, mulher-maravilha) por cima do short
+  if (F.skirt) {
+    r(4, sy, 8, 4, F.skirt);
+    if (F.skirtB) for (let k = 1; k < 8; k += 2) r(4 + k, sy + 1, 1, 3, F.skirtB);
+  }
+  if (back) {
+    if (F.backpack) {
+      r(5, 11 + b, 6, 4, F.backpack);
+      r(6, 12 + b, 1, 1, '#e0302a');
+      r(9, 12 + b, 1, 1, '#2a62e0');
+    }
+    if (F.swords) {
+      for (let k = 0; k < 6; k++) {
+        r(5 + k, 10 + b + k, 1, 1, F.swords);
+        r(10 - k, 10 + b + k, 1, 1, F.swords);
+      }
+      r(4, 9 + b, 1, 1, '#151515');
+      r(11, 9 + b, 1, 1, '#151515');
+    }
+    if (F.cape) {
+      r(4, 10 + b, 8, sy + 3 - (10 + b), F.cape);
+      r(3, sy + 1, 10, 3, F.cape);
+    }
+  }
 }
 
 // Gera a spritesheet + animações de um jogador (cores do time, altura, pele, cabelo).

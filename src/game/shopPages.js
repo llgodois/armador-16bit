@@ -3,7 +3,7 @@
 import { VIEW } from '../config.js';
 import { sfx } from '../audio/sfx.js';
 import { saveProfile } from '../net/backend.js';
-import { SKINS, SKIN_CATS, ITEMS, ownsSkin, equippedN, equippedSkin, itemCount, buySkin, equip, buyItem, uniformColors } from './shop.js';
+import { SKINS, SKIN_CATS, ITEMS, ownsSkin, equippedN, equippedSkin, itemCount, buySkin, equip, buyItem, uniformColors, pgLook } from './shop.js';
 import { generatePlayerTexture, generateBallTex, generateCourtTex } from '../art/sprites.js';
 import { drawPanel } from '../ui/widgets.js';
 import { ballFx } from './ballfx.js';
@@ -66,9 +66,10 @@ function makePreview(sc, x, y, w, h) {
     const ten = pick('tenis');
     const ban = pick('banda');
     const cap = pick('capacete');
-    let colors = uni ? uniformColors(PREVIEW_TEAM, uni.uni) : PREVIEW_TEAM.colors;
-    colors = { ...colors, ...(ten ? { shoes: ten.color, shoes2: ten.color2 } : {}), ...(ban ? { band: ban.color, band2: ban.color2 } : {}), ...(cap ? { helmet: cap.helmet } : {}) };
-    const key = `prev_${uni ? uni.id : '-'}_${ten ? ten.id : '-'}_${ban ? ban.id : '-'}_${cap ? cap.id : '-'}`;
+    // a fantasia em uso só entra na prévia de capacetes e fantasias (senão esconderia o tênis/uniforme)
+    const fan = skin.cat === 'fantasia' || skin.cat === 'capacete' ? pick('fantasia') : null;
+    const colors = pgLook(uni ? uniformColors(PREVIEW_TEAM, uni.uni) : PREVIEW_TEAM.colors, { uniforme: uni, tenis: ten, banda: ban, capacete: cap, fantasia: fan });
+    const key = `prev_${uni ? uni.id : '-'}_${ten ? ten.id : '-'}_${ban ? ban.id : '-'}_${cap ? cap.id : '-'}_${fan ? fan.id : '-'}`;
     if (!sc.textures.exists(key)) generatePlayerTexture(sc, key, colors, 198, 1, 2);
     const front = sc.add.image(cx - 26, y + h / 2 + 8, key, 0).setScale(3).setDepth(20);
     const backV = sc.add.image(cx + 26, y + h / 2 + 8, key, 6).setScale(3).setDepth(20);
