@@ -811,7 +811,7 @@ export default class GameScene extends Phaser.Scene {
   // ------------------------------------------------------------------ ponte aérea
   finishAlleyOop(p) {
     const contest = this.contestFactor(p, 22, 0.35);
-    const chance = clamp(0.74 * p.skills.finishing * contest * this.heatMult(p), 0.1, 0.92);
+    const chance = clamp(0.74 * p.skills.finishing * contest * this.heatMult(p) * (this.passerBoost(p) ? 1.1 : 1), 0.1, 0.92);
     if (this.tryBlock(p, 1.3)) return;
     const made = Math.random() < chance;
     p.setPose('shoot', 0.45);
@@ -1530,6 +1530,8 @@ export default class GameScene extends Phaser.Scene {
 
   // Competitivo COM ITENS: relógio extra em toda posse; mão quente e o aviso só na 1ª
   itemsOnPossession() {
+    // (16-bit) começo da posse protegido: a defesa não rouba de você na apresentação nem nos 2,5 s seguintes
+    if (!this.v64) this.stealGraceUntil = this.time.now + 900 + 2500;
     if (!this.items || !this.items.size) return;
     if (this.items.has('relogio')) this.shotClock = 30;
     if (this.itemUsed.inicio) return;
@@ -2841,6 +2843,10 @@ export default class GameScene extends Phaser.Scene {
     return f;
   }
 
+  passerBoost(p) {
+    return !this.v64 && p.team === 'home' && p !== this.pg && this.build && this.build.id === 'passador';
+  }
+
   shotMods(shooter, chance) {
     if (this.userOnDefense && this.user.handsT > this.time.now && Math.hypot(this.user.x - shooter.x, this.user.y - shooter.y) < 30) {
       if (!this.v64) chance *= 0.82; // (no 64 a mão alta já entra na contestação pela mão)
@@ -2855,6 +2861,8 @@ export default class GameScene extends Phaser.Scene {
     if (this.assist && this.assist.player === shooter && this.time.now - this.assist.time < 2500) {
       chance += this.pg.skills.assistBonus;
     }
+    // (16-bit) armador PASSADOR: os companheiros convertem 10% a mais (arremesso e bandeja)
+    if (this.passerBoost(shooter)) chance *= 1.1;
     return chance;
   }
 

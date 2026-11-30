@@ -428,6 +428,8 @@ export default class DefenseAI {
   trySteal(d, man) {
     const g = this.game;
     if (d.stealCooldown > 0 || man.layupT > 0 || g.inbound || d.distTo(man) > DEFENSE.stealRange) return;
+    // (16-bit, Sobrevivência) começo da posse: não rouba de você antes de dar tempo de reagir
+    if (g.survival && man === g.user && g.stealGraceUntil && g.time.now < g.stealGraceUntil) return;
     d.stealCooldown = DEFENSE.stealCooldown * rand(0.8, 1.3);
     d.lunge = 0.35;
     let chance = DEFENSE.stealBase * d.skills.defense * d.skills.stealMult * this.diff('steal');
