@@ -228,7 +228,8 @@ export default class CompetitiveScene extends Phaser.Scene {
       this.T(COL.pts, y, String(r.score), { origin: [1, 0], color: i < 3 ? MEDAL[i] : 0xffffff });
       this.T(COL.fgm, y, String(r.baskets), { origin: [1, 0], color: c });
       this.T(COL.ast, y, String(r.assists), { origin: [1, 0], color: c });
-      if (dream) this.T(COL.pg, y, (team || '-').slice(0, 32), { color: 0x6fa0ff });
+      // (partidas antigas do DREAM só guardaram o armador: 'Meu Time')
+      if (dream) this.T(COL.pg, y, (!team || team === 'Meu Time' ? `${(pg || '-').toUpperCase()} + 4` : team).slice(0, 32), { color: 0x6fa0ff });
       else {
         this.T(COL.pg, y, (pg || '-').slice(0, 16), { color: 0xb8b0d0 });
         this.T(COL.team, y, (team || '-').slice(0, 14), { color: 0x6fa0ff });
@@ -419,7 +420,7 @@ export default class CompetitiveScene extends Phaser.Scene {
       const hl = p && row.name === p.name && row.score === r.score;
       const team = String(row.pg || '').split(' | ')[1] || '-';
       if (THEME.modern) return this.rankRow64(row, i, y + 12 + i * 10, hl ? 0x6dff6d : 0xd8d0ee, W / 2 - 170);
-      this.T(W / 2, y + 12 + i * 10, `${i + 1}. ${row.name.padEnd(12)} ${String(row.score).padStart(4)}   ${r.dream ? team.slice(0, 29) : team.padEnd(13).slice(0, 13)}`, { origin: [0.5, 0], color: hl ? 0x6dff6d : 0xd8d0ee });
+      this.T(W / 2, y + 12 + i * 10, `${i + 1}. ${row.name.padEnd(12)} ${String(row.score).padStart(4)}   ${r.dream ? (team === 'Meu Time' ? `${String(row.pg || '').split(' | ')[0].toUpperCase()} + 4` : team).slice(0, 29) : team.padEnd(13).slice(0, 13)}`, { origin: [0.5, 0], color: hl ? 0x6dff6d : 0xd8d0ee });
     });
     if (this.hireOffers) {
       this.T(W / 2, VIEW.H - 30, 'ENTER: CONTRATAR 1 JOGADOR (ESCOLHA ENTRE 3)    ESC: MENU', { origin: [0.5, 0], color: 0xffd23a });
