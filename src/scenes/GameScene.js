@@ -100,6 +100,8 @@ export default class GameScene extends Phaser.Scene {
     this.survival = !!setup.survival;
     // Competitivo ESTILO (submodo do 16-bit; no 64 é sempre assim): vida volta com o estilo + desafio
     this.survStyle = !!setup.survStyle;
+    // Competitivo PONTOS (16-bit): cesta de 2 = 2, de 3 = 3, assistência = 1
+    this.survPoints = !!setup.survPoints;
     this.lives = 3;
     this.survStreak = 0; // (só no 64) sequência do estilo do armador que devolve vida
     this.survBonus = 0; // (só no 64) pontos de ranking do desafio de estilo
@@ -1393,7 +1395,7 @@ export default class GameScene extends Phaser.Scene {
   // ------------------------------------------------------------------ COMPETITIVO: sobrevivência
   // Quando a bola vai para o adversário, a posse acabou: pontuou = segue; não pontuou = perde 1 vida.
   updateSurvival() {
-    const score = this.stats.fgm + this.stats.ast + (this.survBonus || 0); // (bônus: só existe no 64)
+    const score = this.survScore();
     this.events.emit('contestHud', `VIDAS ${'O'.repeat(Math.max(0, this.lives))}${'-'.repeat(Math.max(0, 3 - this.lives))}   PONTOS ${score}   POSSE ${this.survPoss + 1}`);
     if (this.offSide !== 'away' || this.state !== 'live') return;
     this.survPoss++;
@@ -1448,6 +1450,20 @@ export default class GameScene extends Phaser.Scene {
     this.survStreak = 0;
   }
 
+  // pontos de ranking da Sobrevivência: clássico/estilo = cestas + assistências (+ bônus de estilo);
+  // PONTOS = 2 por cesta de 2, 3 por cesta de 3, 1 por assistência
+  survScore() {
+    const st = this.stats;
+    if (this.survPoints) return 2 * st.fgm + st.tpm + st.ast;
+    return st.fgm + st.ast + (this.survBonus || 0);
+  }
+
+  // falta na Sobrevivência: a mesma posse recomeça do início (não conta posse nem tira vida)
+  survivalRestart(msg) {
+    this.events.emit('toast', msg, 0xffe14d);
+    this.newSurvivalPossession();
+  }
+
   newSurvivalPossession() {
     this.possPts = 0;
     this.pendingShot = null;
@@ -1486,7 +1502,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.state === 'done') return;
     this.state = 'done';
     const st = this.stats;
-    const result = { score: st.fgm + st.ast + (this.survBonus || 0), fgm: st.fgm, ast: st.ast, tpm: st.tpm, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, pg: this.pg.info.name, team: this.homeTeam.id, teamName: this.homeTeam.name };
+    const result = { score: this.survScore(), classic: st.fgm + st.ast + (this.survBonus || 0), points: !!this.survPoints, fgm: st.fgm, ast: st.ast, tpm: st.tpm, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, pg: this.pg.info.name, team: this.homeTeam.id, teamName: this.homeTeam.name };
     this.events.emit('banner', 'FIM!', `${result.score} PONTOS`, 0xffe14d, 1.4);
     sfx.play('buzzer');
     this.time.delayedCall(1500, () => {
@@ -2531,6 +2547,8 @@ export default class GameScene extends Phaser.Scene {
     this.teamFouls[side]++;
     sfx.play('whistle');
     this.floatText(defender.x, defender.y - defender.headY - 6, 'FALTA', 0xffe14d);
+    // Sobrevivência: falta não dá lance livre nem lateral — a posse recomeça (sem perder vida)
+    if (this.survival) return this.survivalRestart('Falta! A posse recomeca');
     if (this.teamFouls[side] >= FOUL.bonus) {
       this.startFreeThrows(victim, 2, `Falta (${this.teamFouls[side]}) - bonus: 2 lances livres`);
     } else {
@@ -3052,8 +3070,9 @@ export default class GameScene extends Phaser.Scene {
         this.pendingShot = null;
         this.afterFT(false);
       } else if (s.foul && this.state === 'live') {
-        // errou com falta: lances livres
+        // errou com falta: lances livres (Sobrevivência: sem lance livre, a posse recomeça)
         this.pendingShot = null;
+        if (this.survival) return this.survivalRestart('Falta! A posse recomeca');
         this.startFreeThrows(s.shooter, s.foul, `Falta no arremesso: ${s.foul} lances livres`);
       }
     });
@@ -3177,8 +3196,8 @@ export default class GameScene extends Phaser.Scene {
       if (!this.mechDone && this.lessonTries < 3) return this.retryDefLesson();
       return this.endTraining(false);
     }
-    // cesta com falta: lance livre extra ("and one")
-    if (s.foul) return this.startFreeThrows(s.shooter, 1, 'Cesta e falta! +1 lance livre');
+    // cesta com falta: lance livre extra ("and one") — na Sobrevivência não: valem os pontos e o jogo segue
+    if (s.foul && !this.survival) return this.startFreeThrows(s.shooter, 1, 'Cesta e falta! +1 lance livre');
     // lance livre: ainda tem outro?
     if (isFT && this.ft && this.ft.left > 0) return this.afterFT(true);
     if (isFT) {

@@ -37,6 +37,7 @@ export default class SelectScene extends Phaser.Scene {
     this.street = !!(data && data.street);
     this.survival = !!(data && data.survival);
     this.survStyle = !!(data && data.survStyle); // Competitivo ESTILO (16-bit)
+    this.survPoints = !!(data && data.survPoints); // Competitivo PONTOS (16-bit)
     // fora do Arcade, lendas bloqueadas precisam ser desbloqueadas (desafio ou moedas)
     this.locks = this.champMode || this.street || this.survival;
   }
@@ -249,6 +250,7 @@ export default class SelectScene extends Phaser.Scene {
       street: this.street,
       survival: this.survival,
       survStyle: this.survival && this.survStyle,
+      survPoints: this.survival && this.survPoints,
     };
     if (this.survival) {
       setup.mode = 'pontos';
@@ -280,7 +282,7 @@ export default class SelectScene extends Phaser.Scene {
     const W = VIEW.W;
     const s = this.steps[this.step];
     // cabeçalho: título + trilha das etapas
-    this.T(W / 2, 4, this.survival ? (this.survStyle ? 'COMPETITIVO ESTILO' : 'COMPETITIVO') : this.champMode ? 'CAMPEONATO' : this.street ? 'RUA 3X3' : 'MONTE SEU JOGO', { scale: 2, origin: [0.5, 0], color: 0xffe14d });
+    this.T(W / 2, 4, this.survival ? (this.survStyle ? 'COMPETITIVO ESTILO' : this.survPoints ? 'COMPETITIVO PONTOS' : 'COMPETITIVO') : this.champMode ? 'CAMPEONATO' : this.street ? 'RUA 3X3' : 'MONTE SEU JOGO', { scale: 2, origin: [0.5, 0], color: 0xffe14d });
     const parts = this.steps.map((k, i) => `${i + 1} ${STEP_NAMES[k]}`);
     let x = 12;
     const total = parts.join('   ').length * 6;

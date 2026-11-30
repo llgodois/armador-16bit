@@ -166,7 +166,8 @@ export default class HUDScene extends Phaser.Scene {
     const g = this.gs;
     if (!g || !g.offTeam) return;
     if (this.survSplit) {
-      this.homeScore.setText(String(g.stats.fgm));
+      // (PONTOS: os pontos que vieram de cestas — 2 ou 3 cada)
+      this.homeScore.setText(String(g.survPoints ? 2 * g.stats.fgm + g.stats.tpm : g.stats.fgm));
       this.awayScore.setText(String(g.stats.ast));
       this.homeArrow.setVisible(false);
       this.awayArrow.setVisible(false);
@@ -211,7 +212,7 @@ export default class HUDScene extends Phaser.Scene {
       this.playText.setText(this.contestText || '').setColor(0x6dff6d);
     }
     if (g.survival) {
-      this.foulText.setText(`RANKING ${g.stats.fgm + g.stats.ast + (g.survBonus || 0)}`);
+      this.foulText.setText(`RANKING ${g.survScore ? g.survScore() : g.stats.fgm + g.stats.ast}`);
       if (THEME.modern) {
         // versão 3D: vidas como bolinhas verdes (vazias = vidas perdidas)
         this.gameClock.setText('');

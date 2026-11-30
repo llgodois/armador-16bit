@@ -70,10 +70,10 @@ export default class CompetitiveScene extends Phaser.Scene {
     // 3 jogadas seguidas do seu estilo devolvem 1 vida; desafio de estilo a cada 10 posses = +1)
     const two = !THEME.modern;
     const items = two
-      ? [{ label: 'JOGAR - CLASSICO', color: 0x6dff6d }, { label: 'JOGAR - ESTILO (RECUPERA VIDA)', color: 0x3ad6ff }, { label: 'RANKING' }, { label: 'LENDAS: DESAFIOS E LOJA' }, { label: 'VOLTAR' }]
+      ? [{ label: 'JOGAR - CLASSICO', color: 0x6dff6d }, { label: 'JOGAR - ESTILO (RECUPERA VIDA)', color: 0x3ad6ff }, { label: 'JOGAR - PONTOS (2, 3 E ASSIST 1)', color: 0xffb24d }, { label: 'RANKING' }, { label: 'LENDAS: DESAFIOS E LOJA' }, { label: 'VOLTAR' }]
       : [{ label: 'JOGAR', color: 0x6dff6d }, { label: 'RANKING' }, { label: 'LENDAS: DESAFIOS E LOJA' }, { label: 'VOLTAR' }];
-    const m = makeMenu(this, items, W / 2, two ? 106 : 116, { gap: two ? 16 : 18 });
-    if (two) this.T(W / 2, 100 + items.length * 16 + 4, 'ESTILO: 3 JOGADAS SEGUIDAS DO SEU ESTILO = +1 VIDA', { origin: [0.5, 0], color: 0x3ad6ff });
+    const m = makeMenu(this, items, W / 2, two ? 102 : 116, { gap: two ? 14 : 18 });
+    if (two) this.T(W / 2, 98 + items.length * 14 + 4, 'ESTILO: 3 JOGADAS DO SEU ESTILO = +1 VIDA  -  PONTOS: CESTA 2/3, ASSIST 1', { origin: [0.5, 0], color: 0x7a7290 });
     this.onNav = (d) => {
       if (!d) return;
       m.set(m.index + d);
@@ -81,25 +81,27 @@ export default class CompetitiveScene extends Phaser.Scene {
     };
     this.onEnter = () => {
       sfx.play('select');
-      const k = two ? m.index : m.index === 0 ? 0 : m.index + 1;
+      const k = two ? m.index : m.index === 0 ? 0 : m.index + 2;
       if (k === 0) this.scene.start('Select', { survival: true });
       else if (k === 1) this.scene.start('Select', { survival: true, survStyle: true });
-      else if (k === 2) this.scene.restart({ page: 'ranking' });
-      else if (k === 3) this.scene.restart({ page: 'legends' });
+      else if (k === 2) this.scene.start('Select', { survival: true, survPoints: true });
+      else if (k === 3) this.scene.restart({ page: 'ranking' });
+      else if (k === 4) this.scene.restart({ page: 'legends' });
       else this.scene.start('Title');
     };
   }
 
   async pageRanking(highlight = null) {
     const W = VIEW.W;
-    // 16-bit: ESQ/DIR alterna o ranking CLASSICO / ESTILO
+    // 16-bit: ESQ/DIR alterna o ranking CLASSICO / ESTILO / PONTOS
+    const MODES = ['classico', 'estilo', 'pontos'];
     const rmode = THEME.modern ? null : this.rankMode || 'classico';
-    this.header(rmode ? `RANKING ${rmode === 'estilo' ? 'ESTILO' : 'CLASSICO'}` : 'RANKING', 0x6fa0ff);
+    this.header(rmode ? `RANKING ${rmode.toUpperCase()}` : 'RANKING', 0x6fa0ff);
     if (rmode) {
-      this.T(VIEW.W / 2, 30, '< ESQ/DIR: CLASSICO / ESTILO >', { origin: [0.5, 0], color: 0x7a7290 });
+      this.T(VIEW.W / 2, 30, '< ESQ/DIR: CLASSICO / ESTILO / PONTOS >', { origin: [0.5, 0], color: 0x7a7290 });
       this.onNav = (dy, dx) => {
         if (!dx) return;
-        this.rankMode = rmode === 'estilo' ? 'classico' : 'estilo';
+        this.rankMode = MODES[(MODES.indexOf(rmode) + dx + MODES.length) % MODES.length];
         sfx.play('select');
         this.scene.restart({ page: 'ranking' });
       };
@@ -214,24 +216,31 @@ export default class CompetitiveScene extends Phaser.Scene {
     const p = this.profile;
     const gen = this.gen;
     // atualiza o perfil antes de desenhar (moedas, recorde, desafios)
-    const coins = r.score * COIN_PER_POINT;
+    // moedas, recorde, desafios e liberação de times usam a escala clássica (cestas + assistências),
+    // senão o modo PONTOS (números maiores) liberaria tudo mais rápido
+    const base = r.classic ?? r.score;
+    const coins = base * COIN_PER_POINT;
     let record = false;
     let got = [];
     let teams = [];
     if (p) {
-      record = r.score > (p.best || 0);
+      record = base > (p.best || 0);
       p.coins += coins;
       p.games = (p.games || 0) + 1;
-      if (record) p.best = r.score;
-      got = checkChallenges(p, r);
+      if (record) p.best = base;
+      got = checkChallenges(p, { ...r, score: base });
       // recorde com o time ATUAL libera a versão histórica dele (20+ pontos)
-      teams = recordTeamScore(p, r.team, r.score);
+      teams = recordTeamScore(p, r.team, base);
     }
     this.header('FIM DE JOGO', 0x6dff6d);
     this.T(W / 2, 46, `${r.score} PONTOS`, { scale: 3, origin: [0.5, 0], color: 0xffe14d });
     // (64: o desafio de estilo dá pontos de bônus; entram na conta mostrada)
     const bonusTxt = r.bonus ? `  +  ${r.bonus} BONUS DE ESTILO` : '';
-    this.T(W / 2, 74, `${r.fgm} CESTAS  +  ${r.ast} ASSISTENCIAS${bonusTxt}   -   ${r.poss} POSSES   -   ${r.pts} PONTOS NO PLACAR`, { origin: [0.5, 0], color: 0xd8d0ee });
+    // (PONTOS: de onde veio cada ponto)
+    const conta = r.points
+      ? `${2 * (r.fgm - r.tpm)} DE CESTAS DE 2  +  ${3 * r.tpm} DE CESTAS DE 3  +  ${r.ast} DE ASSISTENCIAS`
+      : `${r.fgm} CESTAS  +  ${r.ast} ASSISTENCIAS${bonusTxt}`;
+    this.T(W / 2, 74, `${conta}   -   ${r.poss} POSSES`, { origin: [0.5, 0], color: 0xd8d0ee });
     this.T(W / 2, 86, `ARMADOR: ${r.pg}   -   TIME: ${r.teamName || '-'}`, { origin: [0.5, 0], color: 0x6fa0ff });
     let y = 104;
     if (p) {
@@ -268,10 +277,10 @@ export default class CompetitiveScene extends Phaser.Scene {
         y += 12;
       }
       await saveProfile(p);
-      await submitScore({ name: p.name, score: r.score, baskets: r.fgm, assists: r.ast, pg: `${r.pg} | ${r.teamName || ''}${r.style && !THEME.modern ? ' | ESTILO' : ''}` });
+      await submitScore({ name: p.name, score: r.score, baskets: r.fgm, assists: r.ast, pg: `${r.pg} | ${r.teamName || ''}${THEME.modern ? '' : r.style ? ' | ESTILO' : r.points ? ' | PONTOS' : ''}` });
     } else this.T(W / 2, y, 'CONVIDADO: ENTRE NUMA CONTA PARA SALVAR NO RANKING', { origin: [0.5, 0], color: 0xff9a4d });
     if (!this.sys.isActive() || gen !== this.gen) return;
-    const rows = (await topScores(5, THEME.modern ? null : r.style ? 'estilo' : 'classico')) || [];
+    const rows = (await topScores(5, THEME.modern ? null : r.style ? 'estilo' : r.points ? 'pontos' : 'classico')) || [];
     if (!this.sys.isActive() || gen !== this.gen) return;
     y = Math.max(y + 8, 150);
     this.T(W / 2, y, 'TOP 5', { origin: [0.5, 0], color: 0x6fa0ff });
@@ -282,6 +291,6 @@ export default class CompetitiveScene extends Phaser.Scene {
       this.T(W / 2, y + 12 + i * 10, `${i + 1}. ${row.name.padEnd(12)} ${String(row.score).padStart(4)}   ${team.padEnd(13).slice(0, 13)}`, { origin: [0.5, 0], color: hl ? 0x6dff6d : 0xd8d0ee });
     });
     this.T(W / 2, VIEW.H - 30, 'ENTER: JOGAR DE NOVO    ESC: MENU', { origin: [0.5, 0], color: 0xb8b0d0 });
-    this.onEnter = () => this.scene.start('Select', { survival: true, survStyle: !!r.style });
+    this.onEnter = () => this.scene.start('Select', { survival: true, survStyle: !!r.style, survPoints: !!r.points });
   }
 }

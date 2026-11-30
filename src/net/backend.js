@@ -135,7 +135,8 @@ export async function submitScore(entry) {
 // mode: 'estilo' | 'classico' | null (16-bit: o Competitivo ESTILO tem ranking próprio, marcado no campo pg)
 const STYLE_TAG = ' | ESTILO';
 export async function topScores(limit = 10, mode = null) {
-  const f = mode === 'estilo' ? '&pg=like.*%7C%20ESTILO' : mode === 'classico' ? '&pg=not.like.*%7C%20ESTILO' : '';
+  const f =
+    mode === 'estilo' ? '&pg=like.*%7C%20ESTILO' : mode === 'pontos' ? '&pg=like.*%7C%20PONTOS' : mode === 'classico' ? '&pg=not.like.*%7C%20ESTILO&pg=not.like.*%7C%20PONTOS' : '';
   if (isOnline()) {
     try {
       return await rest(`${T.scores}?select=name,score,baskets,assists,pg,created_at&order=score.desc,created_at.asc&limit=${limit}${f}`);
@@ -144,6 +145,6 @@ export async function topScores(limit = 10, mode = null) {
     }
   }
   const all = readLS(LOCAL_RANKING, []);
-  const tagged = (r) => String(r.pg || '').endsWith(STYLE_TAG);
-  return (mode === 'estilo' ? all.filter(tagged) : mode === 'classico' ? all.filter((r) => !tagged(r)) : all).slice(0, limit);
+  const tag = (r) => (String(r.pg || '').endsWith(STYLE_TAG) ? 'estilo' : String(r.pg || '').endsWith(' | PONTOS') ? 'pontos' : 'classico');
+  return (mode ? all.filter((r) => tag(r) === mode) : all).slice(0, limit);
 }
