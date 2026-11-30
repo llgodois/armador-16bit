@@ -316,6 +316,10 @@ export default class CompetitiveScene extends Phaser.Scene {
     const r = this.result;
     const p = this.profile;
     const gen = this.gen;
+    // cada partida é salva UMA vez só: o Phaser reaproveita os dados da última abertura da cena e o
+    // resultado reaparecia (ranking em dobro/triplo e moedas somadas de novo)
+    if (r.saved) return this.scene.restart({ page: 'menu' });
+    r.saved = true;
     // atualiza o perfil antes de desenhar (moedas, recorde, desafios)
     // moedas, recorde, desafios e liberação de times usam a escala clássica (cestas + assistências),
     // senão o modo PONTOS (números maiores) liberaria tudo mais rápido
