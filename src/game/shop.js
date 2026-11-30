@@ -56,10 +56,11 @@ export const ITEMS = [
 ];
 
 const tb = (p) => (p && p.team_best) || {};
-export const ownsSkin = (p, id) => !!(p && (p.unlocked || []).includes(`skin:${id}`));
+const adm = (p) => !!(p && String(p.name || '').toUpperCase() === 'ADM');
+export const ownsSkin = (p, id) => adm(p) || !!(p && (p.unlocked || []).includes(`skin:${id}`));
 export const equippedN = (p, cat) => tb(p)[`@eq:${cat}`] || 0;
 export const equippedSkin = (p, cat) => SKINS.find((s) => s.cat === cat && s.n === equippedN(p, cat) && ownsSkin(p, s.id)) || null;
-export const itemCount = (p, id) => tb(p)[`@item:${id}`] || 0;
+export const itemCount = (p, id) => (adm(p) ? 9 : tb(p)[`@item:${id}`] || 0);
 
 // tudo que está em uso (para a partida aplicar)
 export function cosmeticsOf(p) {
@@ -86,12 +87,14 @@ export function equip(p, skin) {
   p.team_best = { ...tb(p), [k]: cur === skin.n ? 0 : skin.n };
 }
 export function buyItem(p, item) {
+  if (adm(p)) return true;
   if (!p || p.coins < item.price) return false;
   p.coins -= item.price;
   p.team_best = { ...tb(p), [`@item:${item.id}`]: itemCount(p, item.id) + 1 };
   return true;
 }
 export function useItems(p, ids) {
+  if (adm(p)) return;
   const t = { ...tb(p) };
   for (const id of ids) t[`@item:${id}`] = Math.max(0, (t[`@item:${id}`] || 0) - 1);
   p.team_best = t;

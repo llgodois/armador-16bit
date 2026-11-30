@@ -4,7 +4,7 @@ import PixelText from '../ui/PixelText.js';
 import { drawPanel, makeMenu } from '../ui/widgets.js';
 import { sfx } from '../audio/sfx.js';
 import { LEGENDS } from '../data/legends.js';
-import { UNLOCKS, FREE_LEGENDS, isUnlocked, unlockOf, checkChallenges, recordTeamScore } from '../data/unlocks.js';
+import { UNLOCKS, FREE_LEGENDS, isAdmin, isUnlocked, unlockOf, checkChallenges, recordTeamScore } from '../data/unlocks.js';
 import { saveProfile, submitScore, topScores, isOnline } from '../net/backend.js';
 import { THEME } from '../ui/theme.js';
 import { pageShop, pageItems } from '../game/shopPages.js';
@@ -60,6 +60,7 @@ export default class CompetitiveScene extends Phaser.Scene {
   }
 
   pageMenu() {
+    if (!THEME.modern) return this.pageMenu16();
     const W = VIEW.W;
     this.header('COMPETITIVO');
     this.T(W / 2, 40, 'SEMPRE CONTRA O CHICAGO BULLS 96 (JORDAN)', { origin: [0.5, 0], color: 0xff9a4d });
@@ -67,34 +68,8 @@ export default class CompetitiveScene extends Phaser.Scene {
     this.T(W / 2, 64, 'POSSE SEM PONTUAR = MENOS 1 VIDA', { origin: [0.5, 0], color: 0xd8d0ee });
     this.T(W / 2, 76, 'RANKING = SUAS CESTAS + SUAS ASSISTENCIAS', { origin: [0.5, 0], color: 0xd8d0ee });
     this.T(W / 2, 88, `CADA PONTO = ${COIN_PER_POINT} MOEDAS  -  A DEFESA FICA MAIS DURA`, { origin: [0.5, 0], color: 0xd8d0ee });
-    // 16-bit: dois submodos com ranking próprio — CLÁSSICO (3 vidas, como sempre) e ESTILO (regras do 64:
-    // 3 jogadas seguidas do seu estilo devolvem 1 vida; desafio de estilo a cada 10 posses = +1)
-    const two = !THEME.modern;
-    const items = two
-      ? [{ label: 'JOGAR - CLASSICO', color: 0x6dff6d }, { label: 'JOGAR - ESTILO (RECUPERA VIDA)', color: 0x3ad6ff }, { label: 'JOGAR - PONTOS (2, 3 E ASSIST 1)', color: 0xffb24d }, { label: 'JOGAR - COM ITENS', color: 0xff7bd5 }, { label: 'RANKING' }, { label: 'LENDAS: DESAFIOS' }, { label: 'LOJA: SKINS E ITENS', color: 0x3ad6ff }, { label: 'VOLTAR' }]
-      : [{ label: 'JOGAR', color: 0x6dff6d }, { label: 'RANKING' }, { label: 'LENDAS: DESAFIOS E LOJA' }, { label: 'VOLTAR' }];
-    const m = makeMenu(this, items, W / 2, two ? 100 : 116, { gap: two ? 13 : 18 });
-    // 16-bit: o texto de baixo explica a opção em que o cursor está
-    if (two) {
-      const HINTS = [
-        ['CLASSICO: CADA CESTA E CADA ASSISTENCIA = 1 PONTO', 0x6dff6d],
-        ['ESTILO: 3 JOGADAS SEGUIDAS DO SEU ESTILO = +1 VIDA', 0x3ad6ff],
-        ['PONTOS: CESTA DE 2 = 2, DE 3 = 3, ASSISTENCIA = 1', 0xffb24d],
-        ['COM ITENS: USE OS ITENS COMPRADOS NA LOJA', 0xff7bd5],
-        ['VEJA OS MELHORES DE CADA MODO', 0xb8b0d0],
-        ['DESAFIOS DAS LENDAS', 0xb8b0d0],
-        ['SKINS PARA TODOS OS MODOS E ITENS PARA O COM ITENS', 0x3ad6ff],
-        ['', 0x7a7290],
-      ];
-      const hint = this.T(W / 2, 96 + items.length * 13 + 4, '', { origin: [0.5, 0] });
-      const showHint = () => hint.setText(HINTS[m.index][0]).setColor(HINTS[m.index][1]);
-      const set = m.set.bind(m);
-      m.set = (i) => {
-        set(i);
-        showHint();
-      };
-      showHint();
-    }
+    const items = [{ label: 'JOGAR', color: 0x6dff6d }, { label: 'RANKING' }, { label: 'LENDAS: DESAFIOS E LOJA' }, { label: 'VOLTAR' }];
+    const m = makeMenu(this, items, W / 2, 116, { gap: 18 });
     this.onNav = (d) => {
       if (!d) return;
       m.set(m.index + d);
@@ -102,15 +77,72 @@ export default class CompetitiveScene extends Phaser.Scene {
     };
     this.onEnter = () => {
       sfx.play('select');
-      // 16-bit: 0 clássico 1 estilo 2 pontos 3 com itens 4 ranking 5 lendas 6 loja 7 voltar (64: jogar, ranking, lendas, voltar)
-      const k = two ? m.index : [0, 4, 5, 7][m.index];
-      if (k === 0) this.scene.start('Select', { survival: true });
-      else if (k === 1) this.scene.start('Select', { survival: true, survStyle: true });
-      else if (k === 2) this.scene.start('Select', { survival: true, survPoints: true });
-      else if (k === 3) this.scene.restart({ page: 'items' });
-      else if (k === 4) this.scene.restart({ page: 'ranking' });
-      else if (k === 5) this.scene.restart({ page: 'legends' });
-      else if (k === 6) this.scene.restart({ page: 'shop' });
+      if (m.index === 0) this.scene.start('Select', { survival: true });
+      else if (m.index === 1) this.scene.restart({ page: 'ranking' });
+      else if (m.index === 2) this.scene.restart({ page: 'legends' });
+      else this.scene.start('Title');
+    };
+  }
+
+  // 16-bit: duas colunas (JOGAR / MAIS) e um quadro embaixo que explica a opção do cursor
+  pageMenu16() {
+    const W = VIEW.W;
+    this.header('COMPETITIVO');
+    this.T(W / 2, 36, 'SOBREVIVENCIA CONTRA O CHICAGO BULLS 96 (JORDAN)', { origin: [0.5, 0], color: 0xff9a4d });
+    const OPTS = [
+      { label: 'CLASSICO', color: 0x6dff6d, lines: ['SO ATAQUE, 3 VIDAS: POSSE SEM PONTUAR = -1 VIDA', 'CADA CESTA E CADA ASSISTENCIA = 1 PONTO', `CADA PONTO = ${COIN_PER_POINT} MOEDAS  -  A DEFESA FICA MAIS DURA`] },
+      { label: 'ESTILO', color: 0x3ad6ff, lines: ['IGUAL AO CLASSICO, MAS DA PARA RECUPERAR VIDA:', '3 JOGADAS SEGUIDAS DO SEU ESTILO = +1 VIDA', 'DE VEZ EM QUANDO VEM UM DESAFIO DE ESTILO'] },
+      { label: 'PONTOS', color: 0xffb24d, lines: ['CESTA DE 2 = 2 PONTOS  -  CESTA DE 3 = 3 PONTOS', 'ASSISTENCIA = 1 PONTO', '3 VIDAS  -  RANKING PROPRIO'] },
+      { label: 'COM ITENS', color: 0xff7bd5, lines: ['ESCOLHA OS ITENS ANTES DE JOGAR', 'VIDA EXTRA, ESCUDO, MAO QUENTE, SEGUNDA CHANCE...', 'COMPRE NA LOJA  -  RANKING PROPRIO'] },
+      { label: 'RANKING', color: 0x6fa0ff, lines: ['OS MELHORES DE CADA MODO', 'CLASSICO, ESTILO, PONTOS E COM ITENS'] },
+      { label: 'LENDAS', color: 0xff6bd5, lines: ['CUMPRA DESAFIOS PARA LIBERAR LENDAS', 'E JOGUE COM ELAS NO SEU TIME'] },
+      { label: 'LOJA', color: 0x3ad6ff, lines: ['SKINS: TENIS, MUNHEQUEIRA, BOLA, QUADRA, UNIFORME', 'VALEM EM TODOS OS MODOS', 'ITENS: PARA USAR NO MODO COM ITENS'] },
+      { label: 'VOLTAR', color: 0xb8b0d0, lines: ['VOLTA PARA A TELA INICIAL'] },
+    ];
+    // colunas
+    const COLS = [
+      { x: 20, title: 'JOGAR', color: 0x6dff6d },
+      { x: 246, title: 'MAIS', color: 0x6fa0ff },
+    ];
+    for (const c of COLS) {
+      drawPanel(this.g, c.x, 50, 214, 90, c.color);
+      this.T(c.x + 10, 57, c.title, { color: c.color });
+    }
+    const texts = OPTS.map((o, i) => this.T(COLS[i < 4 ? 0 : 1].x + 24, 74 + (i % 4) * 15, o.label, { color: o.color }));
+    const cursor = this.T(0, 0, '>', { color: 0xffe14d });
+    // quadro de explicação
+    const box = this.add.graphics();
+    const title = this.T(30, 155, '', {});
+    const lines = [0, 1, 2].map((k) => this.T(30, 171 + k * 13, '', { color: 0xd8d0ee }));
+    this.T(20, VIEW.H - 20, 'SETAS ESCOLHEM  -  ENTER CONFIRMA  -  ESC VOLTA', { color: 0x5a5470 });
+    let at = this.menuAt || 0;
+    const set = (i) => {
+      at = (i + OPTS.length) % OPTS.length;
+      this.menuAt = at;
+      const o = OPTS[at];
+      texts.forEach((t, k) => t.setColor(k === at ? 0xffe14d : OPTS[k].color));
+      cursor.setPosition(texts[at].x - 10, texts[at].y);
+      box.clear();
+      drawPanel(box, 20, 148, 440, 66, o.color);
+      title.setText(at < 4 ? `JOGAR - ${o.label}` : o.label).setColor(o.color);
+      lines.forEach((l, k) => l.setText(o.lines[k] || ''));
+    };
+    set(at);
+    this.onNav = (dy, dx) => {
+      if (dy) set(at < 4 ? (at + dy + 4) % 4 : 4 + ((at - 4 + dy + 4) % 4));
+      else if (dx) set(at < 4 ? at + 4 : at - 4);
+      else return;
+      sfx.play('select');
+    };
+    this.onEnter = () => {
+      sfx.play('select');
+      if (at === 0) this.scene.start('Select', { survival: true });
+      else if (at === 1) this.scene.start('Select', { survival: true, survStyle: true });
+      else if (at === 2) this.scene.start('Select', { survival: true, survPoints: true });
+      else if (at === 3) this.scene.restart({ page: 'items' });
+      else if (at === 4) this.scene.restart({ page: 'ranking' });
+      else if (at === 5) this.scene.restart({ page: 'legends' });
+      else if (at === 6) this.scene.restart({ page: 'shop' });
       else this.scene.start('Title');
     };
   }
@@ -303,7 +335,7 @@ export default class CompetitiveScene extends Phaser.Scene {
         y += 12;
       }
       await saveProfile(p);
-      await submitScore({ name: p.name, score: r.score, baskets: r.fgm, assists: r.ast, pg: `${r.pg} | ${r.teamName || ''}${THEME.modern ? '' : r.style ? ' | ESTILO' : r.points ? ' | PONTOS' : r.itemsMode ? ' | ITENS' : ''}` });
+      if (!isAdmin(p)) await submitScore({ name: p.name, score: r.score, baskets: r.fgm, assists: r.ast, pg: `${r.pg} | ${r.teamName || ''}${THEME.modern ? '' : r.style ? ' | ESTILO' : r.points ? ' | PONTOS' : r.itemsMode ? ' | ITENS' : ''}` });
     } else this.T(W / 2, y, 'CONVIDADO: ENTRE NUMA CONTA PARA SALVAR NO RANKING', { origin: [0.5, 0], color: 0xff9a4d });
     if (!this.sys.isActive() || gen !== this.gen) return;
     const rows = (await topScores(5, THEME.modern ? null : r.style ? 'estilo' : r.points ? 'pontos' : r.itemsMode ? 'itens' : 'classico')) || [];

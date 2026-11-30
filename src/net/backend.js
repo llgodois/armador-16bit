@@ -71,6 +71,7 @@ export async function login(rawName, pin) {
   const name = rawName.trim().toUpperCase();
   if (name.length < 2) return { ok: false, error: 'APELIDO COM 2 LETRAS OU MAIS' };
   if (!/^\d{4}$/.test(pin)) return { ok: false, error: 'O PIN TEM 4 NUMEROS' };
+  if (name === 'ADM' && pin !== '1234') return { ok: false, error: 'PIN ERRADO' };
   const pinHash = await hashPin(name, pin);
   writeLS(LAST_NAME, name);
   if (isOnline()) {

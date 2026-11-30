@@ -35,10 +35,13 @@ export const UNLOCKS = [
   U('luka', 600, 'Faca 8 cestas e 8 assistencias', (r) => r.fgm >= 8 && r.ast >= 8),
 ];
 
+// conta de administrador (apelido ADM, PIN 1234): tudo liberado, fora do ranking
+export const isAdmin = (profile) => !!(profile && String(profile.name || '').toUpperCase() === 'ADM');
+
 export const unlockOf = (id) => UNLOCKS.find((u) => u.id === id) || null;
 
 // Lenda liberada para este perfil? (perfil null = convidado: só as gratuitas)
-export const isUnlocked = (profile, id) => FREE_LEGENDS.includes(id) || !!(profile && (profile.unlocked || []).includes(id));
+export const isUnlocked = (profile, id) => FREE_LEGENDS.includes(id) || isAdmin(profile) || !!(profile && (profile.unlocked || []).includes(id));
 
 // Confere os desafios no fim de uma partida; devolve os ids recém-liberados.
 export function checkChallenges(profile, result) {
@@ -92,7 +95,7 @@ export function historicRequirement(team, mode = 'classico') {
 }
 export const teamBest = (profile, id, mode = 'classico') => ((profile && profile.team_best) || {})[keyOf(id, mode)] || 0;
 export function isTeamUnlocked(profile, team, mode = 'classico') {
-  if (!team || !team.era) return true;
+  if (!team || !team.era || isAdmin(profile)) return true;
   if (!team.season) return teamBest(profile, team.base, mode) >= historicRequirement(team, mode);
   const prev = ladderPrev(team);
   if (!prev) return teamBest(profile, team.base, mode) >= req(mode).base;
