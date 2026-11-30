@@ -74,7 +74,27 @@ export default class CompetitiveScene extends Phaser.Scene {
       ? [{ label: 'JOGAR - CLASSICO', color: 0x6dff6d }, { label: 'JOGAR - ESTILO (RECUPERA VIDA)', color: 0x3ad6ff }, { label: 'JOGAR - PONTOS (2, 3 E ASSIST 1)', color: 0xffb24d }, { label: 'JOGAR - COM ITENS', color: 0xff7bd5 }, { label: 'RANKING' }, { label: 'LENDAS: DESAFIOS' }, { label: 'LOJA: SKINS E ITENS', color: 0x3ad6ff }, { label: 'VOLTAR' }]
       : [{ label: 'JOGAR', color: 0x6dff6d }, { label: 'RANKING' }, { label: 'LENDAS: DESAFIOS E LOJA' }, { label: 'VOLTAR' }];
     const m = makeMenu(this, items, W / 2, two ? 100 : 116, { gap: two ? 13 : 18 });
-    if (two) this.T(W / 2, 96 + items.length * 13 + 4, 'ESTILO: 3 JOGADAS DO SEU ESTILO = +1 VIDA  -  PONTOS: CESTA 2/3, ASSIST 1', { origin: [0.5, 0], color: 0x7a7290 });
+    // 16-bit: o texto de baixo explica a opção em que o cursor está
+    if (two) {
+      const HINTS = [
+        ['CLASSICO: CADA CESTA E CADA ASSISTENCIA = 1 PONTO', 0x6dff6d],
+        ['ESTILO: 3 JOGADAS SEGUIDAS DO SEU ESTILO = +1 VIDA', 0x3ad6ff],
+        ['PONTOS: CESTA DE 2 = 2, DE 3 = 3, ASSISTENCIA = 1', 0xffb24d],
+        ['COM ITENS: USE OS ITENS COMPRADOS NA LOJA', 0xff7bd5],
+        ['VEJA OS MELHORES DE CADA MODO', 0xb8b0d0],
+        ['DESAFIOS DAS LENDAS', 0xb8b0d0],
+        ['SKINS PARA TODOS OS MODOS E ITENS PARA O COM ITENS', 0x3ad6ff],
+        ['', 0x7a7290],
+      ];
+      const hint = this.T(W / 2, 96 + items.length * 13 + 4, '', { origin: [0.5, 0] });
+      const showHint = () => hint.setText(HINTS[m.index][0]).setColor(HINTS[m.index][1]);
+      const set = m.set.bind(m);
+      m.set = (i) => {
+        set(i);
+        showHint();
+      };
+      showHint();
+    }
     this.onNav = (d) => {
       if (!d) return;
       m.set(m.index + d);
