@@ -175,52 +175,58 @@ export default class TitleScene extends Phaser.Scene {
       const hb = this.add.image(112, 176, 'ball').setScale(3).setScrollFactor(0).setDepth(5002);
       this.tweens.add({ targets: hb, y: 192, duration: 260, yoyo: true, repeat: -1, ease: 'Quad.easeIn' });
       void hero;
-      // faixas
+      // faixas: fechadas são finas (ícone + nome); a marcada abre e mostra a frase
       const n = acts.length;
-      const step = Math.min(25, Math.floor(178 / n));
-      const BH = step - 3;
-      const X0 = 196;
-      const BW = W - X0 - 10;
-      const y0 = 64;
-      const SL = 6; // inclinação
+      const HS = 15; // fechada
+      const HO = 30; // aberta (a marcada)
+      const GAP = Math.max(3, Math.min(6, Math.floor((180 - (n - 1) * HS - HO) / Math.max(1, n - 1))));
+      const X0 = 214;
+      const BW = W - X0 - 20;
+      const y0 = 66;
+      const SL = 5; // inclinação
       const bg = this.add.graphics().setScrollFactor(0).setDepth(5001);
       const fg = this.add.graphics().setScrollFactor(0).setDepth(5003);
-      const titles = acts.map((_, i) => T(X0 + 36, y0 + i * step + (BH >= 20 ? 3 : 1), '', { origin: [0, 0], depth: 5004 }));
-      const subs = acts.map((_, i) => T(X0 + 36, y0 + i * step + (BH >= 20 ? 12 : 10), '', { origin: [0, 0], depth: 5004 }));
+      const titles = acts.map(() => T(0, 0, '', { origin: [0, 0], depth: 5004 }));
+      const sub = T(0, 0, '', { origin: [0, 0], depth: 5004 });
       const desc = [0, 1].map((k) => T(14, 214 + k * 11, '', { origin: [0, 0], color: 0xffffff }));
       const dbox = this.add.graphics().setScrollFactor(0).setDepth(5001);
-      const shape = (gr, x, y, w, h) => gr.fillPoints([{ x: x + SL, y }, { x: x + w, y }, { x: x + w - SL, y: y + h }, { x, y: y + h }], true);
-      const icon = (x, y, id, dark) => {
+      const pts = (x, y, w, h) => [{ x: x + SL, y }, { x: x + w, y }, { x: x + w - SL, y: y + h }, { x, y: y + h }];
+      const icon = (x, y, id, k, dark) => {
         const pat = ICON[id] || ICON.plus;
         pat.forEach((row, yy) => [...row].forEach((ch, xx) => {
           if (ch === '.') return;
-          fg.fillStyle(dark && ch === 'y' ? 0x7a5a0c : PAL[ch], 1).fillRect(x + xx * 2, y + yy * 2, 2, 2);
+          fg.fillStyle(dark && ch === 'y' ? 0x8a6408 : PAL[ch], 1).fillRect(x + xx * k, y + yy * k, k, k);
         }));
       };
+      // (texto escuro no amarelo: a sombra some, senão borra)
+      const shade = (t, on) => t.shadow && t.shadow.setTint(on ? 0xffe680 : 0x10101a);
       m = {
         index: 0,
         set(i) {
           this.index = (i + n) % n;
           bg.clear();
           fg.clear();
+          let y = y0;
           acts.forEach((_, k) => {
             const on = k === this.index;
-            const x = X0 + (on ? -6 : 0);
-            const y = y0 + k * step;
-            // sombra + faixa + borda
-            bg.fillStyle(0x000000, 0.4);
-            shape(bg, x + 2, y + 2, BW, BH);
-            bg.fillStyle(on ? 0xffd23a : 0x14183a, on ? 1 : 0.92);
-            shape(bg, x, y, BW, BH);
-            bg.lineStyle(1, on ? 0xff9a1f : 0x3a4a8a, 1);
-            bg.strokePoints([{ x: x + SL, y }, { x: x + BW, y }, { x: x + BW - SL, y: y + BH }, { x, y: y + BH }], true);
+            const h = on ? HO : HS;
+            const x = X0;
+            bg.fillStyle(0x000000, 0.45).fillPoints(pts(x + 2, y + 2, BW, h), true);
+            bg.fillStyle(on ? 0xffd23a : 0x161a3e, on ? 1 : 0.94).fillPoints(pts(x, y, BW, h), true);
+            if (on) bg.fillStyle(0xffe680, 1).fillRect(x + SL + 1, y + 1, BW - SL - 2, 2); // brilho no topo
+            bg.lineStyle(1, on ? 0xff9a1f : 0x3a4a8a, 1).strokePoints(pts(x, y, BW, h), true);
+            if (on) bg.fillStyle(0xffd23a, 1).fillTriangle(x - 13, y + h / 2 - 5, x - 13, y + h / 2 + 5, x - 6, y + h / 2);
+            // ícone: grande na aberta, pequeno nas fechadas
+            if (on) icon(x + 12, y + 7, info(k)[2], 2, true);
+            else icon(x + 12, y + 4, info(k)[2], 1, false);
+            const t = titles[k];
+            t.setPosition(x + (on ? 36 : 28), y + (on ? 6 : 4)).setText(nameOf(k)).setColor(on ? 0x2a1a04 : 0xd8d0ee);
+            shade(t, on);
             if (on) {
-              // seta
-              bg.fillStyle(0xffd23a, 1).fillTriangle(x - 12, y + BH / 2 - 5, x - 12, y + BH / 2 + 5, x - 5, y + BH / 2);
+              sub.setPosition(x + 36, y + 18).setText(info(k)[1]).setColor(0x6a4808);
+              shade(sub, true);
             }
-            icon(x + 12, y + Math.round((BH - 16) / 2), info(k)[2], on);
-            titles[k].setPosition(x + 36, y + (BH >= 20 ? 3 : 1)).setText(nameOf(k)).setColor(on ? 0x1a1222 : 0xffffff);
-            subs[k].setPosition(x + 36, y + (BH >= 20 ? 12 : 10)).setText(info(k)[1]).setColor(on ? 0x5a3a08 : 0x8a92c0);
+            y += h + GAP;
           });
           const [, , , txt] = info(this.index);
           dbox.clear();
