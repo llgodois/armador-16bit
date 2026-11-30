@@ -68,8 +68,9 @@ export default class TitleScene extends Phaser.Scene {
       T(W / 2 + 92, 22, '64', { scale: 3.4, color: 0xff7a2e });
       T(W / 2, 72, 'BASQUETE 3D  -  QUADRA INTEIRA  -  PRIMEIRO A 21', { color: 0xa9b8cc });
     } else {
-      T(W / 2 + 2, 8, 'ARMADOR', { scale: 5, color: 0xffe14d, shadow: 0xa3231c });
-      T(W / 2, 50, 'BASQUETE 16-BIT  -  QUADRA INTEIRA  -  PRIMEIRO A 21', { color: 0x6fa0ff });
+      T(318, 8, 'ARMADOR', { scale: 5, color: 0xffe14d, shadow: 0xa3231c });
+      T(318, 50, 'BASQUETE 16-BIT', { color: 0xffffff });
+      g.fillStyle(0xffb24d, 1).fillRect(246, 53, 22, 2).fillRect(368, 53, 22, 2);
     }
 
     const saved = loadChamp();
@@ -111,85 +112,123 @@ export default class TitleScene extends Phaser.Scene {
     const prof = this.registry.get('profile');
     // (16-bit: embaixo à esquerda, o logo ocupa o topo)
     if (THEME.modern) T(W - 8, 4, prof ? `${prof.name}  -  ${prof.coins} MOEDAS` : 'CONVIDADO', { origin: [1, 0], color: prof ? 0x6dff6d : 0x7a7290 });
-    else T(16, 250, prof ? `${prof.name}  -  ${prof.coins} MOEDAS` : 'CONVIDADO', { origin: [0, 0], color: prof ? 0x6dff6d : 0x7a7290 });
+    else {
+      drawPanel(g, 6, 6, 112, 30, 0x6fa0ff);
+      T(14, 11, prof ? prof.name.slice(0, 16) : 'CONVIDADO', { origin: [0, 0], color: prof ? 0x6dff6d : 0x7a7290 });
+      g.fillStyle(0xe8b923, 1).fillCircle(18, 26, 4);
+      g.fillStyle(0xfff2b0, 1).fillRect(17, 24, 1, 3);
+      T(27, 22, prof ? `${prof.coins} MOEDAS` : 'SEM CONTA', { origin: [0, 0], color: 0xffe14d });
+    }
     const items = acts.map((a) => ({ label: LABEL[a], color: a === 'continue' ? 0x6dff6d : a === 'version' ? 0xff9a4d : a === 'settings' || (this.mode === 'settings' && opts64.some((o) => o.id === a)) ? 0x3ad6ff : undefined }));
-    // (16-bit) os modos em CARTÕES (4 por linha) e, embaixo, o quadro que explica o cartão marcado
+    const COLS = 1; // (lista vertical nas duas versões)
+    // (16-bit) menu em FAIXAS à direita (ícone + nome + frase), o seu armador grande à esquerda
+    // e embaixo à esquerda o quadro que explica a opção marcada
     let m;
-    const COLS = THEME.modern ? 1 : 4;
     if (THEME.modern) m = makeMenu(this, items, W / 2, 102, { gap, depth: 5002 });
     else {
       const INFO = {
-        arcade: ['ARCADE', 0x6dff6d, 'JOGO ATE 21', ['JOGO RAPIDO: ESCOLHA OS DOIS TIMES E O SEU ARMADOR (OU UMA LENDA).', 'QUEM FIZER 21 PRIMEIRO VENCE.']],
-        competitive: ['COMPETITIVO', 0xffb24d, 'SOBREVIVENCIA', ['SOBREVIVENCIA: SO ATAQUE, 3 VIDAS. 5 SUBMODOS E RANKING ONLINE.', 'LOJA DE SKINS, TIMES HISTORICOS E O DREAM TEAM.']],
-        career: ['CARREIRA', 0x3ad6ff, 'FACULDADE A NBA', ['SEU ARMADOR DA FACULDADE A NBA:', 'NOITE DO DRAFT, TEMPORADAS E PREMIOS NO FIM DO ANO.']],
-        franchise: ['FRANQUIA', 0x6fa0ff, 'COMANDE O TIME', ['VOCE MANDA NO TIME: TEMPORADA, TROCAS,', 'ENTRESSAFRA E DRAFT.']],
-        champ: ['CAMPEONATO', 0xffe14d, 'MATA-MATA', ['CHAVE DE MATA-MATA: JOGO UNICO OU MELHOR DE 3,', 'COM SCOUT DO PROXIMO ADVERSARIO.']],
-        continue: ['CONTINUAR', 0x6dff6d, 'CAMPEONATO', ['VOLTA PARA O CAMPEONATO QUE ESTA EM ANDAMENTO.']],
-        more: ['MAIS MODOS', 0xff6bd5, 'RUA, ESTRELAS...', ['RUA 3X3, FIM DE SEMANA DAS ESTRELAS, TREINOS,', 'TROCAR DE CONTA E A VERSAO 3D (ARMADOR 64).']],
-        settings: ['CONFIGURACOES', 0x3ad6ff, 'SOM E CONTROLES', ['SOM, MUSICA E CONTROLES (TECLADO E JOYSTICK).']],
-        street: ['RUA 3X3', 0xff9a4d, 'MEIA QUADRA', ['MEIA QUADRA DE ASFALTO, UMA CESTA SO, 3 CONTRA 3.']],
-        allstar: ['ESTRELAS', 0xffd23a, 'FIM DE SEMANA', ['FIM DE SEMANA DAS ESTRELAS: TORNEIO DE 3 PONTOS,', 'DE ENTERRADAS E O JOGO DAS ESTRELAS.']],
-        training: ['TREINOS', 0x6dff6d, 'LICOES E LENDAS', ['LICOES DE LEITURA DE JOGO E DESAFIOS DAS LENDAS.']],
-        practice: ['TREINO LIVRE', 0x6dff6d, 'QUADRA SO SUA', ['A QUADRA E SO SUA: ARREMESSE, DRIBLE E TREINE AS JOGADAS.']],
-        account: ['TROCAR CONTA', 0xb8b0d0, 'OUTRO APELIDO', ['ENTRA COM OUTRO APELIDO (CADA UM COM SUAS MOEDAS E RANKING).']],
-        version: ['ARMADOR 64', 0xff9a4d, 'VERSAO 3D', ['A VERSAO 3D DO JOGO (ABRE A OUTRA PAGINA).']],
-        back: ['VOLTAR', 0xb8b0d0, 'MENU PRINCIPAL', ['VOLTA PARA O MENU PRINCIPAL.']],
-        controls: ['CONTROLES', 0x3ad6ff, 'TECLADO E PAD', ['VEJA E PERSONALIZE OS BOTOES DO TECLADO E DO JOYSTICK.']],
-        sound: ['SOM', 0x3ad6ff, '', ['LIGA OU DESLIGA OS EFEITOS DE SOM (ATALHO: TECLA M).']],
-        music: ['MUSICA', 0x3ad6ff, '', ['LIGA OU DESLIGA A MUSICA.']],
+        arcade: ['ARCADE', 'JOGUE PARTIDAS RAPIDAS', 'ball', ['ESCOLHA OS DOIS TIMES.', 'QUEM FIZER 21 VENCE.']],
+        competitive: ['COMPETITIVO', 'MOSTRE SEU TALENTO', 'trophy', ['SOBREVIVENCIA, 3 VIDAS,', 'LOJA E DREAM TEAM.']],
+        career: ['CARREIRA', 'CONSTRUA SUA HISTORIA', 'jersey', ['DA FACULDADE A NBA:', 'DRAFT, TEMPORADAS E MAIS.']],
+        franchise: ['FRANQUIA', 'MONTE SEU TIME', 'people', ['VOCE MANDA NO TIME:', 'TROCAS, DRAFT, TEMPORADA.']],
+        champ: ['CAMPEONATO', 'MATA-MATA ATE O TITULO', 'medal', ['MATA-MATA: JOGO UNICO', 'OU MELHOR DE 3.']],
+        continue: ['CONTINUAR', 'VOLTE AO CAMPEONATO', 'play', ['SEU CAMPEONATO AINDA', 'ESTA EM ANDAMENTO.']],
+        more: ['MAIS MODOS', 'RUA, ESTRELAS E TREINOS', 'plus', ['RUA 3X3, ESTRELAS,', 'TREINOS E VERSAO 3D.']],
+        settings: ['CONFIGURACOES', 'AJUSTE O JOGO DO SEU JEITO', 'gear', ['SOM, MUSICA E', 'CONTROLES DO JOGO.']],
+        street: ['RUA 3X3', 'MEIA QUADRA NO ASFALTO', 'hoop', ['UMA CESTA SO,', '3 CONTRA 3 NA RUA.']],
+        allstar: ['ESTRELAS', 'FIM DE SEMANA DAS ESTRELAS', 'star', ['3 PONTOS, ENTERRADAS', 'E JOGO DAS ESTRELAS.']],
+        training: ['TREINOS', 'LICOES E DESAFIOS', 'cone', ['LICOES DE LEITURA E', 'DESAFIOS DAS LENDAS.']],
+        practice: ['TREINO LIVRE', 'A QUADRA E SO SUA', 'ball', ['ARREMESSE E DRIBLE', 'SEM PRESSAO.']],
+        account: ['TROCAR DE CONTA', 'ENTRE COM OUTRO APELIDO', 'person', ['CADA CONTA COM SUAS', 'MOEDAS E SKINS.']],
+        version: ['ARMADOR 64', 'A VERSAO 3D DO JOGO', 'screen', ['ABRE A VERSAO 3D', '(OUTRA PAGINA).']],
+        back: ['VOLTAR', 'MENU PRINCIPAL', 'back', ['VOLTA PARA O MENU', 'PRINCIPAL.']],
+        controls: ['CONTROLES', 'TECLADO E JOYSTICK', 'pad', ['BOTOES DO TECLADO', 'E DO JOYSTICK.']],
+        sound: ['SOM', 'EFEITOS DO JOGO', 'speaker', ['LIGA/DESLIGA OS EFEITOS', '(ATALHO: TECLA M).']],
+        music: ['MUSICA', 'TRILHA DO JOGO', 'note', ['LIGA OU DESLIGA', 'A MUSICA.']],
       };
-      const info = (i) => INFO[acts[i]] || [items[i].label, 0xd8d0ee, '', []];
-      // cartões
-      const n = acts.length;
-      const TW = 106;
-      const TH = 40;
-      const GX = 6;
-      const GY = 6;
-      const rows = Math.ceil(n / COLS);
-      const pos = (i) => {
-        const row = Math.floor(i / COLS);
-        const inRow = row === rows - 1 ? n - row * COLS : COLS;
-        const x0 = Math.round((W - (inRow * TW + (inRow - 1) * GX)) / 2);
-        return [x0 + (i % COLS) * (TW + GX), 64 + row * (TH + GY)];
+      // ícones 8x8 (cada pixel vira 2x2)
+      const PAL = { o: 0xec7a2c, k: 0x1a1222, y: 0xffd23a, w: 0xffffff, p: 0x7a3ad6, b: 0x2a62e0, g: 0x9aa0ac, r: 0xd42a22, G: 0x6dff6d };
+      const ICON = {
+        ball: ['..oooo..', '.oookoo.', 'ooookooo', 'kkkkkkkk', 'ooookooo', 'oooookoo', '.oooook.', '..oooo..'],
+        trophy: ['yyyyyyyy', 'y.yyyy.y', 'yyyyyyyy', '.yyyyyy.', '..yyyy..', '...yy...', '..yyyy..', '.yyyyyy.'],
+        jersey: ['pp....pp', 'pppwwppp', 'pppppppp', '.pwwwwp.', '.ppwwpp.', '.pppppp.', '.pppppp.', '.pppppp.'],
+        people: ['.yy..yy.', '.yy..yy.', '........', 'yyyyyyyy', 'yyyyyyyy', 'yy.yy.yy', 'yy.yy.yy', 'yy.yy.yy'],
+        medal: ['rr....rr', '.rr..rr.', '..rrrr..', '..yyyy..', '.yyyyyy.', '.yykyyy.', '.yyyyyy.', '..yyyy..'],
+        play: ['GG......', 'GGGG....', 'GGGGGG..', 'GGGGGGGG', 'GGGGGGGG', 'GGGGGG..', 'GGGG....', 'GG......'],
+        plus: ['...ww...', '...ww...', '...ww...', 'wwwwwwww', 'wwwwwwww', '...ww...', '...ww...', '...ww...'],
+        gear: ['..g..g..', '.gggggg.', 'gggkkggg', '.gk..kg.', '.gk..kg.', 'gggkkggg', '.gggggg.', '..g..g..'],
+        hoop: ['wwwwwwww', 'w......w', 'w.rrrr.w', 'w.r..r.w', 'wwrrrrww', '..w.w...', '..w.w...', '........'],
+        star: ['...yy...', '...yy...', 'yyyyyyyy', '.yyyyyy.', '..yyyy..', '.yy..yy.', 'yy....yy', '........'],
+        cone: ['...oo...', '...ww...', '..oooo..', '..wwww..', '.oooooo.', '.oooooo.', 'oooooooo', 'kkkkkkkk'],
+        person: ['..bbbb..', '..bbbb..', '..bbbb..', '...bb...', '.bbbbbb.', 'bbbbbbbb', 'bbbbbbbb', 'bbbbbbbb'],
+        screen: ['bbbbbbbb', 'bwwwwwwb', 'bwbbwwwb', 'bwwbwwwb', 'bwbbwwwb', 'bwwwwwwb', 'bbbbbbbb', '..bbbb..'],
+        back: ['...w....', '..ww....', '.wwwwwww', 'wwwwwwww', '.wwwwwww', '..ww....', '...w....', '........'],
+        pad: ['.gggggg.', 'gggggggg', 'gkgggrgg', 'kkkggggb', 'gkggyggg', 'gggggggg', 'gg....gg', '........'],
+        speaker: ['...w....', '..ww..w.', 'wwww...w', 'wwww.w.w', 'wwww.w.w', 'wwww...w', '..ww..w.', '...w....'],
+        note: ['...wwww.', '...w..w.', '...w..w.', '...w..w.', '.www.www', 'wwww.www', 'wwww.www', '.ww...w.'],
       };
-      const tg = this.add.graphics().setScrollFactor(0).setDepth(5001);
-      // nome do cartão: o do INFO (curto) ou o rótulo atual (som/música mudam: "SOM: LIGADO")
+      const info = (i) => INFO[acts[i]] || [items[i].label, '', 'plus', ['', '']];
       const nameOf = (i) => (acts[i] === 'sound' || acts[i] === 'music' ? items[i].label : info(i)[0]);
-      const tiles = acts.map((_, i) => {
-        const [x, y] = pos(i);
-        return { name: T(x + TW / 2, y + 11, '', {}), sub: T(x + TW / 2, y + 25, '', {}) };
-      });
-      const box = this.add.graphics().setScrollFactor(0).setDepth(5001);
-      const title = T(28, 166, '', { origin: [0, 0], scale: 2 });
-      const lines = [0, 1].map((k) => T(28, 190 + k * 12, '', { origin: [0, 0], color: 0xd8d0ee }));
-      const hint = T(W - 28, 172, '', { origin: [1, 0] });
+      // o seu armador grande à esquerda, driblando
+      const hero = this.add.image(78, 198, playerTexKey('astros', 0), 0).setOrigin(0.5, 1).setScale(4).setScrollFactor(0).setDepth(5001);
+      this.add.ellipse(78, 198, 50, 10, 0x000000, 0.45).setScrollFactor(0).setDepth(5000);
+      const hb = this.add.image(112, 176, 'ball').setScale(3).setScrollFactor(0).setDepth(5002);
+      this.tweens.add({ targets: hb, y: 192, duration: 260, yoyo: true, repeat: -1, ease: 'Quad.easeIn' });
+      void hero;
+      // faixas
+      const n = acts.length;
+      const step = Math.min(25, Math.floor(178 / n));
+      const BH = step - 3;
+      const X0 = 196;
+      const BW = W - X0 - 10;
+      const y0 = 64;
+      const SL = 6; // inclinação
+      const bg = this.add.graphics().setScrollFactor(0).setDepth(5001);
+      const fg = this.add.graphics().setScrollFactor(0).setDepth(5003);
+      const titles = acts.map((_, i) => T(X0 + 36, y0 + i * step + (BH >= 20 ? 3 : 1), '', { origin: [0, 0], depth: 5004 }));
+      const subs = acts.map((_, i) => T(X0 + 36, y0 + i * step + (BH >= 20 ? 12 : 10), '', { origin: [0, 0], depth: 5004 }));
+      const desc = [0, 1].map((k) => T(14, 214 + k * 11, '', { origin: [0, 0], color: 0xffffff }));
+      const dbox = this.add.graphics().setScrollFactor(0).setDepth(5001);
+      const shape = (gr, x, y, w, h) => gr.fillPoints([{ x: x + SL, y }, { x: x + w, y }, { x: x + w - SL, y: y + h }, { x, y: y + h }], true);
+      const icon = (x, y, id, dark) => {
+        const pat = ICON[id] || ICON.plus;
+        pat.forEach((row, yy) => [...row].forEach((ch, xx) => {
+          if (ch === '.') return;
+          fg.fillStyle(dark && ch === 'y' ? 0x7a5a0c : PAL[ch], 1).fillRect(x + xx * 2, y + yy * 2, 2, 2);
+        }));
+      };
       m = {
         index: 0,
         set(i) {
           this.index = (i + n) % n;
-          tg.clear();
+          bg.clear();
+          fg.clear();
           acts.forEach((_, k) => {
-            const [x, y] = pos(k);
-            const [, color, sub] = info(k);
             const on = k === this.index;
-            drawPanel(tg, x, y, TW, TH, color);
+            const x = X0 + (on ? -6 : 0);
+            const y = y0 + k * step;
+            // sombra + faixa + borda
+            bg.fillStyle(0x000000, 0.4);
+            shape(bg, x + 2, y + 2, BW, BH);
+            bg.fillStyle(on ? 0xffd23a : 0x14183a, on ? 1 : 0.92);
+            shape(bg, x, y, BW, BH);
+            bg.lineStyle(1, on ? 0xff9a1f : 0x3a4a8a, 1);
+            bg.strokePoints([{ x: x + SL, y }, { x: x + BW, y }, { x: x + BW - SL, y: y + BH }, { x, y: y + BH }], true);
             if (on) {
-              tg.fillStyle(color, 0.22).fillRect(x + 2, y + 4, TW - 4, TH - 6);
-              tg.lineStyle(1, 0xffe14d, 1).strokeRect(x - 1.5, y - 1.5, TW + 3, TH + 3);
+              // seta
+              bg.fillStyle(0xffd23a, 1).fillTriangle(x - 12, y + BH / 2 - 5, x - 12, y + BH / 2 + 5, x - 5, y + BH / 2);
             }
-            tiles[k].name.setText(nameOf(k)).setColor(on ? 0xffe14d : 0xffffff);
-            tiles[k].sub.setText(sub).setColor(on ? color : 0x7a7290);
+            icon(x + 12, y + Math.round((BH - 16) / 2), info(k)[2], on);
+            titles[k].setPosition(x + 36, y + (BH >= 20 ? 3 : 1)).setText(nameOf(k)).setColor(on ? 0x1a1222 : 0xffffff);
+            subs[k].setPosition(x + 36, y + (BH >= 20 ? 12 : 10)).setText(info(k)[1]).setColor(on ? 0x5a3a08 : 0x8a92c0);
           });
-          const [name, color, , txt] = info(this.index);
-          box.clear();
-          drawPanel(box, 16, 160, W - 32, 76, color);
-          box.fillStyle(color, 0.12).fillRect(20, 164, W - 40, 22);
-          title.setText(acts[this.index] === 'sound' || acts[this.index] === 'music' ? items[this.index].label : name).setColor(color);
-          lines.forEach((l, k) => l.setText(txt[k] || ''));
-          hint.setText(acts[this.index] === 'back' ? 'ENTER: VOLTAR' : 'ENTER: ENTRAR').setColor(color);
+          const [, , , txt] = info(this.index);
+          dbox.clear();
+          drawPanel(dbox, 6, 206, 168, 36, 0x3ad6ff);
+          desc.forEach((d, k) => d.setText(txt[k] || ''));
         },
-        label(i, txt) {
-          items[i].label = txt;
+        label(i, t) {
+          items[i].label = t;
           this.set(this.index);
         },
       };
@@ -197,7 +236,19 @@ export default class TitleScene extends Phaser.Scene {
     }
     this.children.list.forEach((o) => (o.type === 'BitmapText' || o.type === 'Text') && o.setScrollFactor(0));
     if (THEME.modern) T(W / 2, 250, this.mode !== 'menu' ? 'SETAS ESCOLHEM    ENTER / A CONFIRMA    ESC / B VOLTA' : 'SETAS / WASD ESCOLHE    ENTER CONFIRMA', { color: 0x7a7290 });
-    else T(W - 16, 250, this.mode !== 'menu' ? 'SETAS  ENTER  ESC VOLTA' : 'SETAS ESCOLHEM  ENTER CONFIRMA', { origin: [1, 0], color: 0x7a7290 });
+    else {
+      // barra de teclas no rodapé
+      g.fillStyle(0x07070f, 0.88).fillRect(0, VIEW.H - 20, W, 20);
+      g.fillStyle(0x3a4a8a, 1).fillRect(0, VIEW.H - 20, W, 1);
+      let kx = 12;
+      for (const [cap, c, what] of [['SETAS', 0x2a62e0, 'ESCOLHER'], ['ENTER', 0x1f9a4a, 'CONFIRMAR'], ['ESC', 0xc8102e, 'VOLTAR']]) {
+        const cw = cap.length * 6 + 8;
+        g.fillStyle(c, 1).fillRoundedRect(kx, VIEW.H - 16, cw, 12, 3);
+        T(kx + cw / 2, VIEW.H - 14, cap, { color: 0xffffff });
+        T(kx + cw + 5, VIEW.H - 14, what, { origin: [0, 0], color: 0xd8d0ee });
+        kx += cw + 5 + what.length * 6 + 16;
+      }
+    }
 
     const kb = this.input.keyboard;
     const nav = (d) => {
