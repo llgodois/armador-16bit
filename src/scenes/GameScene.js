@@ -8,7 +8,9 @@ import { addHoops, heightPixels, playerTexKey, legendTexKey } from '../art/sprit
 import { legendById } from '../data/legends.js';
 import { makeSkills, SHOT_PROFILES } from '../game/skills.js';
 import { benchOf } from '../data/teams.js';
-import { generatePlayerTexture } from '../art/sprites.js';
+import { generatePlayerTexture, generateBallTex, generateCourtTex } from '../art/sprites.js';
+import { cosmeticsOf, uniformColors, useItems, ITEMS } from '../game/shop.js';
+import { saveProfile } from '../net/backend.js';
 import { BADGES } from '../data/badges.js';
 import { LESSONS, CHALLENGES, MECHANICS, saveResult } from '../data/training.js';
 import { loadControls } from '../data/keys.js';
@@ -103,6 +105,18 @@ export default class GameScene extends Phaser.Scene {
     // Competitivo PONTOS (16-bit): cesta de 2 = 2, de 3 = 3, assistência = 1
     this.survPoints = !!setup.survPoints;
     this.lives = 3;
+    // Competitivo COM ITENS (16-bit): itens escolhidos antes da partida, gastos agora
+    this.survItems = !!(setup.survival && setup.survItems);
+    this.items = new Set(this.survItems ? setup.items || [] : []);
+    this.itemUsed = {};
+    if (this.items.size) {
+      const prof = this.registry.get('profile');
+      if (prof) {
+        useItems(prof, [...this.items]);
+        saveProfile(prof);
+      }
+      if (this.items.has('vida')) this.lives = 4;
+    }
     this.survStreak = 0; // (só no 64) sequência do estilo do armador que devolve vida
     this.survBonus = 0; // (só no 64) pontos de ranking do desafio de estilo
     this.styleChallenge = false;
@@ -116,7 +130,14 @@ export default class GameScene extends Phaser.Scene {
     this.narrator = new Commentary(this);
     sfx.music('game');
     // Rua 3x3: meia quadra de asfalto com alambrado e uma cesta só (rede de corrente)
-    this.add.image(0, 0, this.street ? 'court_street' : 'court').setOrigin(0).setDepth(0);
+    // (16-bit) skins da loja em uso pelo seu perfil: quadra, bola, uniforme, tênis e munhequeira
+    this.cos = this.v64 ? {} : cosmeticsOf(this.registry.get('profile'));
+    let courtKey = this.street ? 'court_street' : 'court';
+    if (!this.street && this.cos.quadra) {
+      courtKey = `court_${this.cos.quadra.id}`;
+      if (!this.textures.exists(courtKey)) generateCourtTex(this, courtKey, this.cos.quadra.pal);
+    }
+    this.add.image(0, 0, courtKey).setOrigin(0).setDepth(0);
     this.nets = addHoops(this, { single: this.street });
 
     // há espaço FORA das linhas (reposição de fora de verdade)
@@ -132,7 +153,19 @@ export default class GameScene extends Phaser.Scene {
     this.awayColors = close
       ? { jersey: '#eeeeee', dark: '#bdbdbd', trim: this.awayTeam.colors.jersey, shorts: '#e2e2e2', shoes: this.awayTeam.colors.shoes }
       : this.awayTeam.colors;
+    this.cosTex = (side, team, info, i, bench = false, legend = false) => {
+      const uni = this.cos.uniforme;
+      const pgx = !bench && i === 0 && (this.cos.tenis || this.cos.banda);
+      if (side !== 'home' || (!uni && !pgx)) return null;
+      let colors = uni ? uniformColors(team, uni.uni) : team.colors;
+      if (pgx) colors = { ...colors, ...(this.cos.tenis ? { shoes: this.cos.tenis.color } : {}), ...(this.cos.banda ? { band: this.cos.banda.color } : {}) };
+      const key = `cos_${team.id}_${bench ? 'b' : 'p'}${i}_${uni ? uni.id : '-'}_${pgx ? `${this.cos.tenis ? this.cos.tenis.id : '-'}${this.cos.banda ? this.cos.banda.id : '-'}` : ''}_${legend ? info.id : ''}`;
+      if (!this.textures.exists(key)) generatePlayerTexture(this, key, colors, info.cm, info.skin ?? i * 3 + 1, info.hair ?? i + 2, legend || info.skin == null ? info.name : null);
+      return key;
+    };
     this.texFor = (side, team, info, i, bench = false) => {
+      const ck = this.cosTex(side, team, info, i, bench);
+      if (ck) return ck;
       const alt = side === 'away' && close;
       if (!bench && !alt && !info.fr) return playerTexKey(team.id, i);
       const key = info.fr ? `fr_${info.fr}_${team.id}${alt ? '_alt' : ''}` : `${bench ? 'b' : 'p'}_${team.id}_${i}${alt ? '_alt' : ''}`;
@@ -147,7 +180,7 @@ export default class GameScene extends Phaser.Scene {
         team: side,
         role: POS[i],
         index: i,
-        texKey: useLegend ? legendTexKey(this, this.legend, team) : this.texFor(side, team, info, i),
+        texKey: useLegend ? this.cosTex(side, team, info, i, false, true) || legendTexKey(this, this.legend, team) : this.texFor(side, team, info, i),
         skills: makeSkills(info, build, side === 'home' && i === 0 ? this.profile : null),
         info,
         hp: heightPixels(info.cm),
@@ -190,6 +223,11 @@ export default class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.bodies, this.bodies);
 
     this.ball = new Ball(this);
+    if (this.cos.bola) {
+      const bk = `ball_${this.cos.bola.id}`;
+      if (!this.textures.exists(bk)) generateBallTex(this, bk, this.cos.bola.pal);
+      this.ball.sprite.setTexture(bk);
+    }
     this.wireBallEvents();
     this.defenseAI = new DefenseAI(this);
     this.offenseAI = new OffenseAI(this);
@@ -271,6 +309,7 @@ export default class GameScene extends Phaser.Scene {
     }
     this.defenseAI.reset(false);
     this.ball.give(this.pg);
+    if (this.survival) this.time.delayedCall(0, () => this.itemsOnPossession());
     this.state = 'intro';
     this.stateT = GAME.introTime;
     // (só no 64) entrada da partida: câmera pelo ginásio e apresentação dos titulares (A/X pula)
@@ -1405,10 +1444,20 @@ export default class GameScene extends Phaser.Scene {
     if (ok) this.survOk++;
     else {
       this.survStreakBreak('all');
-      this.lives--;
-      sfx.play('life');
-      this.narrator.say('life', {}, true);
-      this.events.emit('toast', this.lives > 0 ? `Posse perdida! Restam ${this.lives} vida(s)` : 'Sem vidas!', 0xff7b6b);
+      if (this.items.has('escudo') && !this.itemUsed.escudo) {
+        this.itemUsed.escudo = true;
+        this.events.emit('toast', 'ESCUDO! Esta posse nao tirou vida', 0x3ad6ff);
+      } else {
+        this.lives--;
+        sfx.play('life');
+        this.narrator.say('life', {}, true);
+        this.events.emit('toast', this.lives > 0 ? `Posse perdida! Restam ${this.lives} vida(s)` : 'Sem vidas!', 0xff7b6b);
+      }
+    }
+    if (this.lives <= 0 && this.items.has('segunda') && !this.itemUsed.segunda) {
+      this.itemUsed.segunda = true;
+      this.lives = 1;
+      this.events.emit('toast', 'SEGUNDA CHANCE! Mais 1 vida', 0x3ad6ff);
     }
     if (this.lives <= 0) return this.endSurvival();
     // a defesa endurece a cada 4 posses certas
@@ -1464,6 +1513,16 @@ export default class GameScene extends Phaser.Scene {
     this.newSurvivalPossession();
   }
 
+  // Competitivo COM ITENS: relógio extra em toda posse; mão quente e o aviso só na 1ª
+  itemsOnPossession() {
+    if (!this.items || !this.items.size) return;
+    if (this.items.has('relogio')) this.shotClock = 30;
+    if (this.itemUsed.inicio) return;
+    this.itemUsed.inicio = true;
+    if (this.items.has('fogo')) this.addHeat(this.pg, 3);
+    this.events.emit('toast', `ITENS: ${[...this.items].map((id) => (ITEMS.find((i) => i.id === id) || { name: id }).name).join(', ')}`, 0xff7bd5);
+  }
+
   newSurvivalPossession() {
     this.possPts = 0;
     this.pendingShot = null;
@@ -1483,6 +1542,7 @@ export default class GameScene extends Phaser.Scene {
       if (m) d.setPosition(m.x + (BASKET.x - m.x) * 0.15, m.y + (BASKET.y - m.y) * 0.15);
     }
     this.ball.give(this.pg);
+    this.itemsOnPossession();
     this.state = 'intro';
     this.stateT = 0.9;
     this.events.emit('banner', `POSSE ${this.survPoss + 1}`, `VIDAS: ${this.lives}`, this.lives > 1 ? 0xffe14d : 0xff7b6b, 0.9);
@@ -1502,7 +1562,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.state === 'done') return;
     this.state = 'done';
     const st = this.stats;
-    const result = { score: this.survScore(), classic: st.fgm + st.ast + (this.survBonus || 0), points: !!this.survPoints, fgm: st.fgm, ast: st.ast, tpm: st.tpm, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, pg: this.pg.info.name, team: this.homeTeam.id, teamName: this.homeTeam.name };
+    const result = { score: this.survScore(), classic: st.fgm + st.ast + (this.survBonus || 0), points: !!this.survPoints, fgm: st.fgm, ast: st.ast, tpm: st.tpm, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, itemsMode: !!this.survItems, items: [...this.items], pg: this.pg.info.name, team: this.homeTeam.id, teamName: this.homeTeam.name };
     this.events.emit('banner', 'FIM!', `${result.score} PONTOS`, 0xffe14d, 1.4);
     sfx.play('buzzer');
     this.time.delayedCall(1500, () => {

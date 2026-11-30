@@ -69,6 +69,7 @@ export const MODE_REQ = {
   classico: { base: 20, step: 0, extraOriginal: 10, label: '' },
   estilo: { base: 30, step: 5, extraOriginal: 10, label: ' (ESTILO)' },
   pontos: { base: 50, step: 10, extraOriginal: 20, label: ' (PONTOS)' },
+  itens: { base: 30, step: 5, extraOriginal: 10, label: ' (ITENS)' },
 };
 const req = (mode) => MODE_REQ[mode] || MODE_REQ.classico;
 const keyOf = (id, mode) => (!mode || mode === 'classico' ? id : `${mode}:${id}`);

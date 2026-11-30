@@ -7,6 +7,7 @@ import { LEGENDS } from '../data/legends.js';
 import { UNLOCKS, FREE_LEGENDS, isUnlocked, unlockOf, checkChallenges, recordTeamScore } from '../data/unlocks.js';
 import { saveProfile, submitScore, topScores, isOnline } from '../net/backend.js';
 import { THEME } from '../ui/theme.js';
+import { pageShop, pageItems } from '../game/shopPages.js';
 
 // =====================================================================
 //  COMPETITIVO — SOBREVIVÊNCIA: só posses de ataque, 3 vidas.
@@ -41,7 +42,7 @@ export default class CompetitiveScene extends Phaser.Scene {
     kb.on('keydown-ENTER', () => this.onEnter && this.onEnter());
     kb.on('keydown-ESC', () => (this.page === 'menu' ? this.scene.start('Title') : this.scene.restart({ page: 'menu' })));
     if (this.result) return this.pageResult();
-    ({ menu: () => this.pageMenu(), ranking: () => this.pageRanking(), legends: () => this.pageLegends() })[this.page]();
+    ({ menu: () => this.pageMenu(), ranking: () => this.pageRanking(), legends: () => this.pageLegends(), shop: () => pageShop(this), items: () => pageItems(this) })[this.page]();
   }
 
   T(x, y, s, o = {}) {
@@ -70,10 +71,10 @@ export default class CompetitiveScene extends Phaser.Scene {
     // 3 jogadas seguidas do seu estilo devolvem 1 vida; desafio de estilo a cada 10 posses = +1)
     const two = !THEME.modern;
     const items = two
-      ? [{ label: 'JOGAR - CLASSICO', color: 0x6dff6d }, { label: 'JOGAR - ESTILO (RECUPERA VIDA)', color: 0x3ad6ff }, { label: 'JOGAR - PONTOS (2, 3 E ASSIST 1)', color: 0xffb24d }, { label: 'RANKING' }, { label: 'LENDAS: DESAFIOS E LOJA' }, { label: 'VOLTAR' }]
+      ? [{ label: 'JOGAR - CLASSICO', color: 0x6dff6d }, { label: 'JOGAR - ESTILO (RECUPERA VIDA)', color: 0x3ad6ff }, { label: 'JOGAR - PONTOS (2, 3 E ASSIST 1)', color: 0xffb24d }, { label: 'JOGAR - COM ITENS', color: 0xff7bd5 }, { label: 'RANKING' }, { label: 'LENDAS: DESAFIOS' }, { label: 'LOJA: SKINS E ITENS', color: 0x3ad6ff }, { label: 'VOLTAR' }]
       : [{ label: 'JOGAR', color: 0x6dff6d }, { label: 'RANKING' }, { label: 'LENDAS: DESAFIOS E LOJA' }, { label: 'VOLTAR' }];
-    const m = makeMenu(this, items, W / 2, two ? 102 : 116, { gap: two ? 14 : 18 });
-    if (two) this.T(W / 2, 98 + items.length * 14 + 4, 'ESTILO: 3 JOGADAS DO SEU ESTILO = +1 VIDA  -  PONTOS: CESTA 2/3, ASSIST 1', { origin: [0.5, 0], color: 0x7a7290 });
+    const m = makeMenu(this, items, W / 2, two ? 100 : 116, { gap: two ? 13 : 18 });
+    if (two) this.T(W / 2, 96 + items.length * 13 + 4, 'ESTILO: 3 JOGADAS DO SEU ESTILO = +1 VIDA  -  PONTOS: CESTA 2/3, ASSIST 1', { origin: [0.5, 0], color: 0x7a7290 });
     this.onNav = (d) => {
       if (!d) return;
       m.set(m.index + d);
@@ -81,12 +82,15 @@ export default class CompetitiveScene extends Phaser.Scene {
     };
     this.onEnter = () => {
       sfx.play('select');
-      const k = two ? m.index : m.index === 0 ? 0 : m.index + 2;
+      // 16-bit: 0 clássico 1 estilo 2 pontos 3 com itens 4 ranking 5 lendas 6 loja 7 voltar (64: jogar, ranking, lendas, voltar)
+      const k = two ? m.index : [0, 4, 5, 7][m.index];
       if (k === 0) this.scene.start('Select', { survival: true });
       else if (k === 1) this.scene.start('Select', { survival: true, survStyle: true });
       else if (k === 2) this.scene.start('Select', { survival: true, survPoints: true });
-      else if (k === 3) this.scene.restart({ page: 'ranking' });
-      else if (k === 4) this.scene.restart({ page: 'legends' });
+      else if (k === 3) this.scene.restart({ page: 'items' });
+      else if (k === 4) this.scene.restart({ page: 'ranking' });
+      else if (k === 5) this.scene.restart({ page: 'legends' });
+      else if (k === 6) this.scene.restart({ page: 'shop' });
       else this.scene.start('Title');
     };
   }
@@ -94,11 +98,11 @@ export default class CompetitiveScene extends Phaser.Scene {
   async pageRanking(highlight = null) {
     const W = VIEW.W;
     // 16-bit: ESQ/DIR alterna o ranking CLASSICO / ESTILO / PONTOS
-    const MODES = ['classico', 'estilo', 'pontos'];
+    const MODES = ['classico', 'estilo', 'pontos', 'itens'];
     const rmode = THEME.modern ? null : this.rankMode || 'classico';
     this.header(rmode ? `RANKING ${rmode.toUpperCase()}` : 'RANKING', 0x6fa0ff);
     if (rmode) {
-      this.T(VIEW.W / 2, 30, '< ESQ/DIR: CLASSICO / ESTILO / PONTOS >', { origin: [0.5, 0], color: 0x7a7290 });
+      this.T(VIEW.W / 2, 30, '< ESQ/DIR: CLASSICO / ESTILO / PONTOS / ITENS >', { origin: [0.5, 0], color: 0x7a7290 });
       this.onNav = (dy, dx) => {
         if (!dx) return;
         this.rankMode = MODES[(MODES.indexOf(rmode) + dx + MODES.length) % MODES.length];
@@ -219,7 +223,7 @@ export default class CompetitiveScene extends Phaser.Scene {
     // moedas, recorde, desafios e liberação de times usam a escala clássica (cestas + assistências),
     // senão o modo PONTOS (números maiores) liberaria tudo mais rápido
     const base = r.classic ?? r.score;
-    const coins = base * COIN_PER_POINT;
+    const coins = base * COIN_PER_POINT * ((r.items || []).includes('dobro') ? 2 : 1);
     let record = false;
     let got = [];
     let teams = [];
@@ -231,7 +235,7 @@ export default class CompetitiveScene extends Phaser.Scene {
       got = checkChallenges(p, { ...r, score: base });
       // recorde com o time ATUAL libera a versão histórica dele (20+ pontos)
       // times liberados: cada submodo (16-bit) tem a sua lista e a sua exigência, na pontuação do próprio modo
-      const umode = THEME.modern ? 'classico' : r.style ? 'estilo' : r.points ? 'pontos' : 'classico';
+      const umode = THEME.modern ? 'classico' : r.style ? 'estilo' : r.points ? 'pontos' : r.itemsMode ? 'itens' : 'classico';
       teams = recordTeamScore(p, r.team, THEME.modern ? base : r.score, umode);
     }
     this.header('FIM DE JOGO', 0x6dff6d);
@@ -275,14 +279,14 @@ export default class CompetitiveScene extends Phaser.Scene {
         y += 12;
       }
       for (const t of teams) {
-        this.T(W / 2, y, `TIME HISTORICO LIBERADO${THEME.modern || !(r.style || r.points) ? '' : r.style ? ' (ESTILO)' : ' (PONTOS)'}: ${t.name.toUpperCase()}!`, { origin: [0.5, 0], color: 0xffe14d });
+        this.T(W / 2, y, `TIME HISTORICO LIBERADO${THEME.modern || !(r.style || r.points || r.itemsMode) ? '' : r.style ? ' (ESTILO)' : r.points ? ' (PONTOS)' : ' (ITENS)'}: ${t.name.toUpperCase()}!`, { origin: [0.5, 0], color: 0xffe14d });
         y += 12;
       }
       await saveProfile(p);
-      await submitScore({ name: p.name, score: r.score, baskets: r.fgm, assists: r.ast, pg: `${r.pg} | ${r.teamName || ''}${THEME.modern ? '' : r.style ? ' | ESTILO' : r.points ? ' | PONTOS' : ''}` });
+      await submitScore({ name: p.name, score: r.score, baskets: r.fgm, assists: r.ast, pg: `${r.pg} | ${r.teamName || ''}${THEME.modern ? '' : r.style ? ' | ESTILO' : r.points ? ' | PONTOS' : r.itemsMode ? ' | ITENS' : ''}` });
     } else this.T(W / 2, y, 'CONVIDADO: ENTRE NUMA CONTA PARA SALVAR NO RANKING', { origin: [0.5, 0], color: 0xff9a4d });
     if (!this.sys.isActive() || gen !== this.gen) return;
-    const rows = (await topScores(5, THEME.modern ? null : r.style ? 'estilo' : r.points ? 'pontos' : 'classico')) || [];
+    const rows = (await topScores(5, THEME.modern ? null : r.style ? 'estilo' : r.points ? 'pontos' : r.itemsMode ? 'itens' : 'classico')) || [];
     if (!this.sys.isActive() || gen !== this.gen) return;
     y = Math.max(y + 8, 150);
     this.T(W / 2, y, 'TOP 5', { origin: [0.5, 0], color: 0x6fa0ff });
@@ -293,6 +297,6 @@ export default class CompetitiveScene extends Phaser.Scene {
       this.T(W / 2, y + 12 + i * 10, `${i + 1}. ${row.name.padEnd(12)} ${String(row.score).padStart(4)}   ${team.padEnd(13).slice(0, 13)}`, { origin: [0.5, 0], color: hl ? 0x6dff6d : 0xd8d0ee });
     });
     this.T(W / 2, VIEW.H - 30, 'ENTER: JOGAR DE NOVO    ESC: MENU', { origin: [0.5, 0], color: 0xb8b0d0 });
-    this.onEnter = () => this.scene.start('Select', { survival: true, survStyle: !!r.style, survPoints: !!r.points });
+    this.onEnter = () => (r.itemsMode ? this.scene.restart({ page: 'items' }) : this.scene.start('Select', { survival: true, survStyle: !!r.style, survPoints: !!r.points }));
   }
 }

@@ -134,6 +134,8 @@ function drawPlayerFrame(ctx, ox, pal, skin, hair, view, pose, hp) {
     r(9, 6 + b, 1, 1, OUTLINE);
   }
   r(7, 9 + b, 2, 1, skin);
+  // (loja) faixa na cabeça
+  if (pal.band) r(5, 4 + b, 6, 1, pal.band);
 
   // Camisa (mais comprida nos altos)
   const wide = hp >= 4 ? 1 : 0; // grandalhões têm ombros mais largos
@@ -158,6 +160,11 @@ function drawPlayerFrame(ctx, ox, pal, skin, hair, view, pose, hp) {
   } else {
     r(3 - wide, 11 + b + pose.lArm, 1, 5 + ht, skin);
     r(12 + wide, 11 + b + pose.rArm, 1, 5 + ht, skin);
+    // (loja) munhequeiras
+    if (pal.band) {
+      r(3 - wide, 14 + b + ht + pose.lArm, 1, 1, pal.band);
+      r(12 + wide, 14 + b + ht + pose.rArm, 1, 1, pal.band);
+    }
   }
 
   // Short
@@ -221,23 +228,30 @@ function generatePlayers(scene) {
 }
 
 // ------------------------------------------------------------- pequenos sprites
+// Bola (7x7). pal: { a, b, edge, seam, shine } — skins da loja trocam as cores.
+export const BALL_PAL = { a: '#ec7a2c', b: '#c0561c', edge: '#7a3410', seam: '#6b2a0c', shine: '#ffb070' };
+export function generateBallTex(scene, key, pal = BALL_PAL) {
+  const { tex, ctx } = canvasTexture(scene, key, 7, 7);
+  const r = rectFn(ctx);
+  for (let y = 0; y < 7; y++) {
+    for (let x = 0; x < 7; x++) {
+      const d = (x - 3) ** 2 + (y - 3) ** 2;
+      if (d > 10) continue;
+      let c = x + y > 7 ? pal.b : pal.a;
+      if (d > 7) c = pal.edge;
+      r(x, y, 1, 1, c);
+    }
+  }
+  r(3, 1, 1, 5, pal.seam);
+  r(1, 3, 5, 1, pal.seam);
+  r(2, 1, 1, 1, pal.shine);
+  tex.refresh();
+  return key;
+}
+
 function generateSmall(scene) {
   {
-    const { tex, ctx } = canvasTexture(scene, 'ball', 7, 7);
-    const r = rectFn(ctx);
-    for (let y = 0; y < 7; y++) {
-      for (let x = 0; x < 7; x++) {
-        const d = (x - 3) ** 2 + (y - 3) ** 2;
-        if (d > 10) continue;
-        let c = x + y > 7 ? '#c0561c' : '#ec7a2c';
-        if (d > 7) c = '#7a3410';
-        r(x, y, 1, 1, c);
-      }
-    }
-    r(3, 1, 1, 5, '#6b2a0c');
-    r(1, 3, 5, 1, '#6b2a0c');
-    r(2, 1, 1, 1, '#ffb070');
-    tex.refresh();
+    generateBallTex(scene, 'ball');
   }
   {
     const { tex, ctx } = canvasTexture(scene, 'ball_shadow', 7, 3);
@@ -293,11 +307,16 @@ function generateSmall(scene) {
 }
 
 // ------------------------------------------------------------- quadra inteira
+// pal (skins da loja): { woods: [4 cores], grain, paint, paintLine, apron, line }
 function generateCourt(scene) {
-  const { tex, ctx } = canvasTexture(scene, 'court', WORLD.W, WORLD.H);
+  generateCourtTex(scene, 'court');
+}
+export function generateCourtTex(scene, key, pal = null) {
+  const P = pal || { woods: ['#c98a4c', '#c08043', '#d19459', '#c58648'], grain: '#a76a35', paint: '#3355a8', paintLine: '#2c4b96', apron: '#7a2f2a', line: '#f3efe6' };
+  const { tex, ctx } = canvasTexture(scene, key, WORLD.W, WORLD.H);
   const r = rectFn(ctx);
   const rand = rng(1234);
-  const LINE = '#f3efe6';
+  const LINE = P.line;
 
   r(0, 0, WORLD.W, WORLD.H, '#1d1a2b');
   const crowd = ['#e0392f', '#2f6fe4', '#f1c27d', '#8d5524', '#ffd23f', '#c68642', '#ffffff', '#5c3a1e'];
@@ -318,19 +337,19 @@ function generateCourt(scene) {
   drawCrowd(0, COURT.top - SY - 2, COURT.left - SX - 2, COURT.bottom + SY + 2);
   drawCrowd(COURT.right + SX + 2, COURT.top - SY - 2, WORLD.W, COURT.bottom + SY + 2);
 
-  r(COURT.left - SX, COURT.top - SY, COURT.right - COURT.left + 2 * SX, COURT.bottom - COURT.top + 2 * SY, '#7a2f2a');
+  r(COURT.left - SX, COURT.top - SY, COURT.right - COURT.left + 2 * SX, COURT.bottom - COURT.top + 2 * SY, P.apron);
   // bancos dos times na lateral
   for (const y of [MID_Y - 60, MID_Y + 20]) r(COURT.left - SX + 2, y, 5, 40, '#3a3352');
   for (const y of [MID_Y - 60, MID_Y + 20]) r(COURT.right + SX - 7, y, 5, 40, '#3a3352');
 
   // Tábuas
-  const woods = ['#c98a4c', '#c08043', '#d19459', '#c58648'];
+  const woods = P.woods;
   const H = COURT.bottom - COURT.top;
   for (let x = COURT.left, i = 0; x < COURT.right; x += 6, i++) {
     r(x, COURT.top, 6, H, woods[i % woods.length]);
     let y = COURT.top + Math.floor(rand() * 50);
     while (y < COURT.bottom) {
-      r(x, y, 6, 1, '#a76a35');
+      r(x, y, 6, 1, P.grain);
       y += 40 + Math.floor(rand() * 40);
     }
     for (let k = 0; k < 26; k++) {
@@ -349,8 +368,8 @@ function generateCourt(scene) {
         R(x, y, 1, 1, c);
       }
     };
-    R(PAINT.left, PAINT.top, PAINT.right - PAINT.left, PAINT.bottom - PAINT.top, '#3355a8');
-    for (let x = PAINT.left; x < PAINT.right; x += 6) R(x + 5, PAINT.top, 1, PAINT.bottom - PAINT.top, '#2c4b96');
+    R(PAINT.left, PAINT.top, PAINT.right - PAINT.left, PAINT.bottom - PAINT.top, P.paint);
+    for (let x = PAINT.left; x < PAINT.right; x += 6) R(x + 5, PAINT.top, 1, PAINT.bottom - PAINT.top, P.paintLine);
     R(PAINT.left, PAINT.top, 1, PAINT.bottom - PAINT.top, LINE);
     R(PAINT.right - 1, PAINT.top, 1, PAINT.bottom - PAINT.top, LINE);
     R(PAINT.left, PAINT.bottom, PAINT.right - PAINT.left, 1, LINE);
@@ -371,7 +390,7 @@ function generateCourt(scene) {
   // Laterais, meio da quadra, círculo central
   r(COURT.left, COURT.top, 1, H, LINE);
   r(COURT.right - 1, COURT.top, 1, H, LINE);
-  fillEllipse(r, BASKET.x, MID_Y, 14, 10, '#3355a8');
+  fillEllipse(r, BASKET.x, MID_Y, 14, 10, P.paint);
   r(COURT.left, MID_Y, COURT.right - COURT.left, 1, LINE);
   for (const [x, y] of ellipsePoints(BASKET.x, MID_Y, FT_CIRCLE.rx, FT_CIRCLE.ry)) r(x, y, 1, 1, LINE);
 
