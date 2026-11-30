@@ -149,7 +149,6 @@ export const CONTROLS_PAD = [
     rows: [
       ['START', 'pausa'],
       ['VIEW/SEL.', 'playbook'],
-      ['L3', 'replay da jogada'],
     ],
   },
   {

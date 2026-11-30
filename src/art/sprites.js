@@ -10,6 +10,7 @@
 // =====================================================================
 import { WORLD, COURT, MID_Y, BASKET, BASKET_BOTTOM, THREE, PAINT, FT_CIRCLE, RESTRICTED, HEIGHT } from '../config.js';
 import { TEAMS, EXTRA_TEAMS } from '../data/teams.js';
+import { lookOf } from '../v3d/looks.js';
 
 export const FRAME_W = 16;
 export const FRAME_H = 30;
@@ -179,9 +180,11 @@ function drawPlayerFrame(ctx, ox, pal, skin, hair, view, pose, hp) {
 }
 
 // Gera a spritesheet + animações de um jogador (cores do time, altura, pele, cabelo).
-export function generatePlayerTexture(scene, key, colors, cm, skinIdx, hairIdx) {
-  const skin = SKINS[skinIdx % SKINS.length];
-  const hair = HAIRS[hairIdx % HAIRS.length];
+// name: jogador real -> pele e cabelo de verdade (tabela src/v3d/looks.js); careca = sem cabelo
+export function generatePlayerTexture(scene, key, colors, cm, skinIdx, hairIdx, name = null) {
+  const real = name ? lookOf(name) : null;
+  const skin = real ? real.skin : SKINS[skinIdx % SKINS.length];
+  const hair = real ? (real.hairStyle === 'bald' ? skin : real.hairColor) : HAIRS[hairIdx % HAIRS.length];
   const hp = heightPixels(cm);
   const { tex, ctx } = canvasTexture(scene, key, FRAME_W * 12, FRAME_H);
   ['down', 'up'].forEach((view, v) => {
@@ -205,14 +208,14 @@ export function generatePlayerTexture(scene, key, colors, cm, skinIdx, hairIdx) 
 // Textura de uma lenda vestindo o uniforme de um time (gerada sob demanda).
 export function legendTexKey(scene, legend, team) {
   const key = `lg_${legend.id}_${team.id}`;
-  if (!scene.textures.exists(key)) generatePlayerTexture(scene, key, team.colors, legend.cm, legend.skin, legend.hair);
+  if (!scene.textures.exists(key)) generatePlayerTexture(scene, key, team.colors, legend.cm, legend.skin, legend.hair, legend.name);
   return key;
 }
 
 function generatePlayers(scene) {
   [...TEAMS, ...EXTRA_TEAMS].forEach((team, ti) => {
     team.players.forEach((pl, i) => {
-      generatePlayerTexture(scene, playerTexKey(team.id, i), team.colors, pl.cm, i * 3 + ti * 2, i + ti * 3);
+      generatePlayerTexture(scene, playerTexKey(team.id, i), team.colors, pl.cm, i * 3 + ti * 2, i + ti * 3, pl.name);
     });
   });
 }

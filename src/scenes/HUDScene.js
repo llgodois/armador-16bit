@@ -31,8 +31,10 @@ export default class HUDScene extends Phaser.Scene {
     box(4, 4, 104, 24);
     this.homeArrow = new PixelText(this, 8, 8, '>', { color: 0xffe14d });
     this.awayArrow = new PixelText(this, 8, 17, '>', { color: 0xffe14d });
-    new PixelText(this, 15, 8, gs.homeTeam.name, { color: teamHudColor(gs.homeTeam) });
-    new PixelText(this, 15, 17, gs.awayTeam.name, { color: teamHudColor(gs.awayTeam) });
+    // (16-bit, Sobrevivência: no lugar do placar, os pontos de ranking vindos de cestas e de assistências)
+    this.survSplit = gs.survival && !THEME.modern;
+    new PixelText(this, 15, 8, this.survSplit ? 'CESTAS' : gs.homeTeam.name, { color: this.survSplit ? 0x6dff6d : teamHudColor(gs.homeTeam) });
+    new PixelText(this, 15, 17, this.survSplit ? 'ASSISTENCIAS' : gs.awayTeam.name, { color: this.survSplit ? 0x6fa0ff : teamHudColor(gs.awayTeam) });
     this.homeScore = new PixelText(this, 103, 8, '0', { origin: [1, 0] });
     this.awayScore = new PixelText(this, 103, 17, '0', { origin: [1, 0] });
     // tema moderno (versão 3D): faixa com a cor de cada time, estilo placar de TV
@@ -163,10 +165,17 @@ export default class HUDScene extends Phaser.Scene {
   update(time) {
     const g = this.gs;
     if (!g || !g.offTeam) return;
-    this.homeScore.setText(String(g.score.home));
-    this.awayScore.setText(String(g.score.away));
-    this.homeArrow.setVisible(g.offSide === 'home');
-    this.awayArrow.setVisible(g.offSide === 'away');
+    if (this.survSplit) {
+      this.homeScore.setText(String(g.stats.fgm));
+      this.awayScore.setText(String(g.stats.ast));
+      this.homeArrow.setVisible(false);
+      this.awayArrow.setVisible(false);
+    } else {
+      this.homeScore.setText(String(g.score.home));
+      this.awayScore.setText(String(g.score.away));
+      this.homeArrow.setVisible(g.offSide === 'home');
+      this.awayArrow.setVisible(g.offSide === 'away');
+    }
 
     const sc = Math.ceil(g.shotClock);
     this.clock.setText(String(sc).padStart(2, '0'));

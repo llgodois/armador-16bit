@@ -134,7 +134,7 @@ export default class GameScene extends Phaser.Scene {
       const alt = side === 'away' && close;
       if (!bench && !alt && !info.fr) return playerTexKey(team.id, i);
       const key = info.fr ? `fr_${info.fr}_${team.id}${alt ? '_alt' : ''}` : `${bench ? 'b' : 'p'}_${team.id}_${i}${alt ? '_alt' : ''}`;
-      if (!this.textures.exists(key)) generatePlayerTexture(this, key, side === 'away' ? this.awayColors : team.colors, info.cm, info.skin ?? i * 3 + 1, info.hair ?? i + 2);
+      if (!this.textures.exists(key)) generatePlayerTexture(this, key, side === 'away' ? this.awayColors : team.colors, info.cm, info.skin ?? i * 3 + 1, info.hair ?? i + 2, info.skin == null ? info.name : null);
       return key;
     };
     const mk = (side, team, i, build) => {
@@ -921,7 +921,7 @@ export default class GameScene extends Phaser.Scene {
       PAUSE: [null, now[9], k.ESC, k.P],
       BOOK: [k.TAB, now[P.TAB]],
       VISION: [k.Q, now[P.Q]],
-      REPLAY: [k.R, now[P.R]],
+      REPLAY: [k.R, this.v64 && now[P.R]], // (16-bit: sem replay no L3; o R do teclado continua)
       PAGE: [k.PAGE, now[P.PAGE]],
       SCREEN: [k.SCREEN, false],
     };
