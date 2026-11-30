@@ -281,7 +281,7 @@ export default class SelectScene extends Phaser.Scene {
       survItems: this.survival && this.survItems,
       survDream: this.survival && this.survDream,
       // time montado (DREAM TEAM): elenco próprio, uniforme do time do seu PG
-      ...(this.sel.homeC ? { roster: this.team('home').players, draft: true, sources: this.team('home').sources } : {}),
+      ...(this.sel.homeC ? { roster: this.team('home').players, bench: this.team('home').bench, draft: true, sources: this.team('home').sources } : {}),
       items: this.survival && this.survItems ? this.items : [],
     };
     if (this.survival) {

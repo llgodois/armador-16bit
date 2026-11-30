@@ -9,6 +9,7 @@
 // preços: tênis e munhequeira 5 mil (normais) / 10 mil (especiais, duas cores); bolas de 20 mil
 // subindo 10 mil; capacetes de 30 mil subindo 10 mil; quadra e uniforme de 50 mil subindo 20 mil (uniformes de seleção: cores fixas). (a lista já vem do mais barato)
 import { FANTASIAS, HELMETS_FANT } from './costumes.js';
+import { BARCELONA_PAL, SPECIAL_COURTS } from '../art/sprites.js';
 
 const K = 1000;
 
@@ -111,12 +112,23 @@ const ladder = (list) => {
   const seen = {};
   return list.map((s) => {
     const l = LADDER[s.cat];
-    if (!l) return s;
+    if (!l || s.fixed) return s;
     const i = (seen[s.cat] = (seen[s.cat] ?? -1) + 1);
     return { ...s, price: (l[0] + l[1] * i) * K };
   });
 };
-export const SKINS = ladder([...BASE_SKINS, ...HELMETS_FANT, ...FANTASIAS]);
+// quadras ESPECIAIS (escritas, estrelas e emblema no meio): preço fixo, depois das quadras normais
+const SPECIAL = [
+  ['quadra_allstar', 13, 'ESPECIAL: ALL STAR', 100, SPECIAL_COURTS.allstar],
+  ['quadra_showtime', 14, 'ESPECIAL: SHOWTIME', 110, SPECIAL_COURTS.showtime],
+  ['quadra_atlanta96', 15, 'ESPECIAL: ATLANTA 96', 120, SPECIAL_COURTS.atlanta96],
+  ['quadra_pequim08', 16, 'ESPECIAL: PEQUIM 2008', 130, SPECIAL_COURTS.pequim08],
+  ['quadra_rio16', 17, 'ESPECIAL: RIO 2016', 140, SPECIAL_COURTS.rio16],
+  ['quadra_toquio20', 18, 'ESPECIAL: TOQUIO 2020', 150, SPECIAL_COURTS.toquio20],
+  ['quadra_paris24', 19, 'ESPECIAL: PARIS 2024', 160, SPECIAL_COURTS.paris24],
+  ['quadra_barcelona92', 20, 'ESPECIAL: BARCELONA 92', 180, BARCELONA_PAL],
+].map(([id, n, name, price, pal]) => ({ id, cat: 'quadra', n, name, price: price * K, pal, fixed: true }));
+export const SKINS = ladder([...BASE_SKINS, ...SPECIAL, ...HELMETS_FANT, ...FANTASIAS]);
 
 // Itens de uso único (submodo COM ITENS): escolhidos antes da partida e gastos nela.
 export const ITEMS = [

@@ -1,7 +1,8 @@
 // =====================================================================
 //  MONTE SEU TIME (16-bit, só no Competitivo DREAM TEAM): em vez de escolher um time inteiro, você pega
 //  1 jogador por posição (PG, SG, SF, PF, C) entre os jogadores dos times LIBERADOS neste modo
-//  (atuais 2026-27 + históricos que você já liberou no DREAM). O PG é você.
+//  (atuais 2026-27 + históricos que você já liberou em qualquer submodo). O PG é você.
+//  O banco é montado sozinho com o melhor jogador que sobrou em cada posição.
 //  O uniforme é o do time de onde veio o seu PG. Os pontos da partida contam para a escadinha de
 //  cada time de onde veio um jogador.
 //  sc = a SelectScene (etapa 'draft').
@@ -21,10 +22,12 @@ export const ratingOf = (p) => (p.x && p.x.ovr) || Math.round(KEYS.map((k) => p.
 const yy = (t) => (t.era ? String(t.era).slice(2) : '');
 export const teamLabel = (t) => (t.era && !/\d\d$/.test(t.name) ? `${t.name} ${yy(t)}` : t.name);
 
-// todos os jogadores escolhíveis (titulares e reservas de verdade dos times liberados no modo DREAM)
+// todos os jogadores escolhíveis (titulares e reservas de verdade dos times liberados)
 export function draftPool(profile) {
   const out = [];
-  const teams = [...FRANCHISES, ...HISTORIC.filter((h) => isTeamUnlocked(profile, h, 'dream'))];
+  // atuais + todo histórico já liberado em QUALQUER submodo da Sobrevivência
+  const MODES = ['classico', 'estilo', 'pontos', 'itens', 'dream'];
+  const teams = [...FRANCHISES, ...HISTORIC.filter((h) => MODES.some((m) => isTeamUnlocked(profile, h, m)))];
   for (const t of teams) {
     const add = (p, i, b) => {
       if (!p || p.nick === 'Reserva') return;
@@ -43,8 +46,17 @@ export function draftTeam(sc) {
   const pg = picks[0] || null;
   const base = pg ? pg.team : FRANCHISES[0];
   const players = picks.map((e, i) => (e ? { ...e.p, r: { ...e.p.r }, x: e.p.x ? { ...e.p.x } : undefined, fr: `dd_${e.key}` } : { ...base.players[i] }));
+  // banco: o melhor de cada posição que sobrou (nada de reserva aleatório)
+  const names = new Set(players.map((p) => p.name));
+  const bench = [0, 1, 2, 3, 4].map((i) => {
+    const e = listOf(sc, i).find((x) => !names.has(x.p.name));
+    if (!e) return null;
+    names.add(e.p.name);
+    return { ...e.p, r: { ...e.p.r }, x: e.p.x ? { ...e.p.x } : undefined, fr: `dd_${e.key}`, bench: true };
+  }).filter(Boolean);
   return {
     ...base,
+    bench,
     name: 'Meu Time',
     city: 'Dream Draft',
     style: 'Montado por voce contra o Dream Team',
@@ -137,6 +149,7 @@ export function drawDraft(sc) {
     } else sc.T(38, y, '- ESCOLHA -', { color: 0x5a5270 });
   }
   const filled = sc.draft.picks.filter(Boolean).length;
+  sc.T(96, 210, 'BANCO: OS MELHORES QUE SOBRAM', { origin: [0.5, 0], color: 0x5a5270 });
   sc.T(96, 222, filled === 5 ? 'TIME COMPLETO!' : `${filled}/5 ESCOLHIDOS`, { origin: [0.5, 0], color: filled === 5 ? 0x6dff6d : 0x7a7290 });
   // direita: jogadores da posição
   drawPanel(g, 190, 34, W - 198, 214, 0x6fa0ff);

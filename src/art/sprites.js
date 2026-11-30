@@ -622,23 +622,30 @@ function generateSmall(scene) {
 function generateCourt(scene) {
   generateCourtTex(scene, 'court');
 }
-// ------------------------------------------------------------- quadra BARCELONA 92 (modo DREAM TEAM)
+// ------------------------------------------------------------- quadras ESPECIAIS (Barcelona 92 do modo DREAM TEAM e as da loja)
 // letras 3x5 para as escritas da quadra
 const GLYPH = {
   A: ['010', '101', '111', '101', '101'], B: ['110', '101', '110', '101', '110'], C: ['011', '100', '100', '100', '011'],
-  D: ['110', '101', '101', '101', '110'], E: ['111', '100', '110', '100', '111'], L: ['100', '100', '100', '100', '111'],
+  D: ['110', '101', '101', '101', '110'], E: ['111', '100', '110', '100', '111'], F: ['111', '100', '110', '100', '100'],
+  G: ['011', '100', '101', '101', '011'], H: ['101', '101', '111', '101', '101'], I: ['111', '010', '010', '010', '111'],
+  J: ['001', '001', '001', '101', '010'], K: ['101', '101', '110', '101', '101'], L: ['100', '100', '100', '100', '111'],
   M: ['101', '111', '111', '101', '101'], N: ['111', '101', '101', '101', '101'], O: ['111', '101', '101', '101', '111'],
-  R: ['110', '101', '110', '101', '101'], S: ['011', '100', '010', '001', '110'], T: ['111', '010', '010', '010', '010'],
-  U: ['101', '101', '101', '101', '111'], 9: ['111', '101', '111', '001', '111'], 2: ['111', '001', '111', '100', '111'],
-  ' ': ['000', '000', '000', '000', '000'],
+  P: ['110', '101', '110', '100', '100'], Q: ['111', '101', '101', '111', '001'], R: ['110', '101', '110', '101', '101'],
+  S: ['011', '100', '010', '001', '110'], T: ['111', '010', '010', '010', '010'], U: ['101', '101', '101', '101', '111'],
+  V: ['101', '101', '101', '101', '010'], W: ['101', '101', '111', '111', '101'], X: ['101', '101', '010', '101', '101'],
+  Y: ['101', '101', '010', '010', '010'], Z: ['111', '001', '010', '100', '111'],
+  0: ['111', '101', '101', '101', '111'], 1: ['010', '110', '010', '010', '111'], 2: ['111', '001', '111', '100', '111'],
+  3: ['111', '001', '011', '001', '111'], 4: ['101', '101', '111', '001', '001'], 5: ['111', '100', '111', '001', '111'],
+  6: ['111', '100', '111', '101', '111'], 7: ['111', '001', '010', '010', '010'], 8: ['111', '101', '111', '101', '111'],
+  9: ['111', '101', '111', '001', '111'], '-': ['000', '000', '111', '000', '000'], ' ': ['000', '000', '000', '000', '000'],
 };
 function pixText(r, str, cx, y, k, c, shadow = null) {
   const w = str.length * 4 * k - k;
   let x = Math.round(cx - w / 2);
   for (const ch of str) {
     const g = GLYPH[ch] || GLYPH[' '];
-    g.forEach((row, yy) => [...row].forEach((b, xx) => {
-      if (b !== '1') return;
+    g.forEach((row, yy) => [...row].forEach((bit, xx) => {
+      if (bit !== '1') return;
       if (shadow) r(x + xx * k + 1, y + yy * k + 1, k, k, shadow);
       r(x + xx * k, y + yy * k, k, k, c);
     }));
@@ -646,68 +653,112 @@ function pixText(r, str, cx, y, k, c, shadow = null) {
   }
 }
 const STAR = ['00100', '01110', '11111', '01110', '01010'];
-const star = (r, x, y, c) => STAR.forEach((row, yy) => [...row].forEach((b, xx) => b === '1' && r(x + xx, y + yy, 1, 1, c)));
+const star = (r, x, y, c) => STAR.forEach((row, yy) => [...row].forEach((bit, xx) => bit === '1' && r(x + xx, y + yy, 1, 1, c)));
+// estrela grande (emblema do meio)
+function bigStar(r, cx, cy, R, c, edge) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 ? R * 0.42 : R;
+    pts.push([cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr * 0.78]);
+  }
+  const inside = (x, y) => {
+    let o = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [xi, yi] = pts[i];
+      const [xj, yj] = pts[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) o = !o;
+    }
+    return o;
+  };
+  for (let y = Math.floor(cy - R); y <= cy + R; y++) {
+    for (let x = Math.floor(cx - R); x <= cx + R; x++) {
+      if (!inside(x + 0.5, y + 0.5)) continue;
+      const border = !inside(x - 0.5, y + 0.5) || !inside(x + 1.5, y + 0.5) || !inside(x + 0.5, y - 0.5) || !inside(x + 0.5, y + 1.5);
+      r(x, y, 1, 1, border && edge ? edge : c);
+    }
+  }
+}
 
-export const BARCELONA_PAL = {
-  special: 'barcelona',
-  woods: ['#e6bd7c', '#dfb472', '#ebc688', '#e2b876'],
-  grain: '#c99a5a',
-  paint: '#1c2f6e',
-  paintLine: '#22387e',
-  apron: '#132150',
-  line: '#ffffff',
-  crowd: ['#c8102e', '#ffffff', '#1c2f6e', '#f1c27d', '#8d5524', '#c8102e', '#ffffff', '#2a62e0', '#e8b923'],
-};
-
-function drawBarcelona(r, P) {
-  const RED = '#c8102e';
-  const GOLD = '#e8b923';
+// d = { top, bottom, left, right: escritas · emblem: 'rings' | 'star' · frame, stripe, starC, center,
+//       topC, bottomC, leftC, rightC, shadow }
+function drawSpecial(r, P) {
+  const d = P.deco;
   const SX = 24;
   const SY = 18;
-  // moldura dourada em volta da quadra
-  r(COURT.left - 2, COURT.top - 2, COURT.right - COURT.left + 4, 1, GOLD);
-  r(COURT.left - 2, COURT.bottom + 1, COURT.right - COURT.left + 4, 1, GOLD);
-  r(COURT.left - 2, COURT.top - 2, 1, COURT.bottom - COURT.top + 4, GOLD);
-  r(COURT.right + 1, COURT.top - 2, 1, COURT.bottom - COURT.top + 4, GOLD);
-  // faixas vermelha e branca nas bordas da lateral + estrelas
+  const SH = d.shadow || '#0a1230';
+  // moldura em volta da quadra
+  r(COURT.left - 2, COURT.top - 2, COURT.right - COURT.left + 4, 1, d.frame);
+  r(COURT.left - 2, COURT.bottom + 1, COURT.right - COURT.left + 4, 1, d.frame);
+  r(COURT.left - 2, COURT.top - 2, 1, COURT.bottom - COURT.top + 4, d.frame);
+  r(COURT.right + 1, COURT.top - 2, 1, COURT.bottom - COURT.top + 4, d.frame);
+  // faixas nas bordas + estrelas nas laterais
   for (const x of [COURT.left - SX, COURT.right + SX - 3]) {
-    r(x, COURT.top - SY, 3, COURT.bottom - COURT.top + 2 * SY, RED);
-    r(x + (x < COURT.left ? 3 : -1), COURT.top - SY, 1, COURT.bottom - COURT.top + 2 * SY, '#ffffff');
+    r(x, COURT.top - SY, 3, COURT.bottom - COURT.top + 2 * SY, d.stripe);
+    r(x + (x < COURT.left ? 3 : -1), COURT.top - SY, 1, COURT.bottom - COURT.top + 2 * SY, d.stripe2 || '#ffffff');
   }
   for (let y = COURT.top + 6; y < COURT.bottom - 6; y += 26) {
-    star(r, COURT.left - 15, y, '#ffffff');
-    star(r, COURT.right + 10, y, '#ffffff');
+    star(r, COURT.left - 15, y, d.starC || '#ffffff');
+    star(r, COURT.right + 10, y, d.starC || '#ffffff');
   }
-  // escritas no fundo da quadra
-  r(COURT.left - SX, COURT.top - SY, COURT.right - COURT.left + 2 * SX, 2, RED);
-  r(COURT.left - SX, COURT.bottom + SY - 2, COURT.right - COURT.left + 2 * SX, 2, RED);
-  pixText(r, 'BARCELONA 92', BASKET.x, COURT.top - 14, 2, '#ffffff', '#0a1230');
-  pixText(r, 'DREAM TEAM', BASKET.x, COURT.bottom + 4, 2, GOLD, '#0a1230');
-  for (const cx of [BASKET.x - 82, BASKET.x + 78]) {
-    star(r, cx, COURT.top - 12, GOLD);
-    star(r, cx, COURT.bottom + 6, '#ffffff');
+  // escritas nos fundos
+  r(COURT.left - SX, COURT.top - SY, COURT.right - COURT.left + 2 * SX, 2, d.stripe);
+  r(COURT.left - SX, COURT.bottom + SY - 2, COURT.right - COURT.left + 2 * SX, 2, d.stripe);
+  pixText(r, d.top, BASKET.x, COURT.top - 14, 2, d.topC || '#ffffff', SH);
+  pixText(r, d.bottom, BASKET.x, COURT.bottom + 4, 2, d.bottomC || d.frame, SH);
+  const sw = Math.max(d.top.length, d.bottom.length) * 4 + 10;
+  for (const cx of [BASKET.x - sw - 3, BASKET.x + sw - 2]) {
+    star(r, cx, COURT.top - 12, d.frame);
+    star(r, cx, COURT.bottom + 6, d.starC || '#ffffff');
   }
-  // garrafão: faixa vermelha por dentro (nas duas metades)
+  // garrafão: faixa por dentro (nas duas metades)
   const ph = PAINT.bottom - PAINT.top;
   for (const top of [PAINT.top, 2 * MID_Y - PAINT.bottom + 1]) {
-    r(PAINT.left + 1, top, 2, ph, RED);
-    r(PAINT.right - 3, top, 2, ph, RED);
-    r(PAINT.left + 1, top === PAINT.top ? PAINT.bottom - 2 : top, PAINT.right - PAINT.left - 2, 2, RED);
+    r(PAINT.left + 1, top, 2, ph, d.stripe);
+    r(PAINT.right - 3, top, 2, ph, d.stripe);
+    r(PAINT.left + 1, top === PAINT.top ? PAINT.bottom - 2 : top, PAINT.right - PAINT.left - 2, 2, d.stripe);
   }
-  // meio da quadra: "USA" e "92" e os anéis olímpicos no círculo central
-  pixText(r, 'USA', BASKET.x - 96, MID_Y - 12, 3, P.paint, '#ffffff');
-  pixText(r, '92', BASKET.x + 96, MID_Y - 12, 3, RED, '#ffffff');
-  fillEllipse(r, BASKET.x, MID_Y, FT_CIRCLE.rx - 1, FT_CIRCLE.ry - 1, '#f6eedc');
-  const ring = (dx, dy, c) => {
-    for (const [rx, ry] of [[10, 8], [9, 7]]) for (const [x, y] of ellipsePoints(BASKET.x + dx, MID_Y + dy, rx, ry)) r(x, y, 1, 1, c);
-  };
-  ring(-22, -4, '#2a62e0');
-  ring(0, -4, '#151515');
-  ring(22, -4, RED);
-  ring(-11, 4, '#f2c418');
-  ring(11, 4, '#1f9a4a');
-  for (const [x, y] of ellipsePoints(BASKET.x, MID_Y, FT_CIRCLE.rx, FT_CIRCLE.ry)) r(x, y, 1, 1, GOLD);
+  // meio da quadra: escritas dos lados e o emblema no círculo central
+  if (d.left) pixText(r, d.left, BASKET.x - 96, MID_Y - 7, d.left.length > 3 ? 2 : 3, d.leftC || P.paint, '#ffffff');
+  if (d.right) pixText(r, d.right, BASKET.x + 96, MID_Y - 7, d.right.length > 3 ? 2 : 3, d.rightC || d.stripe, '#ffffff');
+  fillEllipse(r, BASKET.x, MID_Y, FT_CIRCLE.rx - 1, FT_CIRCLE.ry - 1, d.center || '#f6eedc');
+  if (d.emblem === 'star') bigStar(r, BASKET.x, MID_Y, 22, d.frame, d.stripe);
+  else {
+    const ring = (dx, dy, c) => {
+      for (const [rx, ry] of [[10, 8], [9, 7]]) for (const [x, y] of ellipsePoints(BASKET.x + dx, MID_Y + dy, rx, ry)) r(x, y, 1, 1, c);
+    };
+    ring(-22, -4, '#2a62e0');
+    ring(0, -4, '#151515');
+    ring(22, -4, '#c8102e');
+    ring(-11, 4, '#f2c418');
+    ring(11, 4, '#1f9a4a');
+  }
+  for (const [x, y] of ellipsePoints(BASKET.x, MID_Y, FT_CIRCLE.rx, FT_CIRCLE.ry)) r(x, y, 1, 1, d.frame);
 }
+
+const LIGHT = ['#e6bd7c', '#dfb472', '#ebc688', '#e2b876'];
+const USA_CROWD = ['#c8102e', '#ffffff', '#1c2f6e', '#f1c27d', '#8d5524', '#c8102e', '#ffffff', '#2a62e0', '#e8b923'];
+const sp = (paint, paintLine, apron, crowd, deco, woods = LIGHT, grain = '#c99a5a') => ({ woods, grain, paint, paintLine, apron, line: '#ffffff', crowd, deco });
+// Barcelona 92: a quadra do modo DREAM TEAM (também vendida na loja)
+export const BARCELONA_PAL = sp('#1c2f6e', '#22387e', '#132150', USA_CROWD,
+  { top: 'BARCELONA 92', bottom: 'DREAM TEAM', left: 'USA', right: '92', emblem: 'rings', frame: '#e8b923', stripe: '#c8102e', leftC: '#1c2f6e', rightC: '#c8102e' });
+// as outras especiais da loja
+export const SPECIAL_COURTS = {
+  allstar: sp('#151a3a', '#1c2248', '#0a0d20', ['#e8b923', '#ffffff', '#2a62e0', '#c8102e', '#f1c27d', '#8d5524', '#fff2b0'],
+    { top: 'ALL STAR', bottom: 'JOGO DAS ESTRELAS', left: 'LESTE', right: 'OESTE', emblem: 'star', frame: '#e8b923', stripe: '#2a62e0', leftC: '#2a62e0', rightC: '#c8102e', center: '#151a3a', bottomC: '#e8b923' }),
+  showtime: sp('#552583', '#5f2c90', '#3a1a5a', ['#552583', '#fdb927', '#ffffff', '#f1c27d', '#8d5524', '#7a3ab0'],
+    { top: 'SHOWTIME', bottom: 'HOLLYWOOD', left: 'SHOW', right: 'TIME', emblem: 'star', frame: '#fdb927', stripe: '#fdb927', stripe2: '#552583', leftC: '#552583', rightC: '#552583', center: '#552583', starC: '#fdb927' }),
+  atlanta96: sp('#1f6b3a', '#237843', '#123d22', ['#1f6b3a', '#e8b923', '#ffffff', '#c8102e', '#f1c27d', '#8d5524'],
+    { top: 'ATLANTA 96', bottom: 'DREAM TEAM III', left: 'USA', right: '96', emblem: 'rings', frame: '#e8b923', stripe: '#e8b923', leftC: '#1f6b3a', rightC: '#c8102e' }),
+  pequim08: sp('#a8231c', '#b52a22', '#6a1410', ['#c8102e', '#e8b923', '#ffffff', '#f1c27d', '#8d5524', '#a8231c'],
+    { top: 'PEQUIM 2008', bottom: 'REDEEM TEAM', left: 'USA', right: '08', emblem: 'rings', frame: '#e8b923', stripe: '#e8b923', stripe2: '#a8231c', leftC: '#1c2f6e', rightC: '#a8231c', shadow: '#3a0a08' }),
+  rio16: sp('#1f9a4a', '#22a852', '#0f5a2a', ['#1f9a4a', '#f2c418', '#1f4fb0', '#ffffff', '#f1c27d', '#8d5524'],
+    { top: 'RIO 2016', bottom: 'BRASIL', left: 'BRA', right: '16', emblem: 'rings', frame: '#f2c418', stripe: '#f2c418', stripe2: '#1f4fb0', leftC: '#1f9a4a', rightC: '#1f4fb0', topC: '#f2c418', bottomC: '#f2c418', shadow: '#06301a' }),
+  toquio20: sp('#2a3a8a', '#31449a', '#1a2560', ['#c8102e', '#ffffff', '#2a3a8a', '#f1c27d', '#8d5524', '#ff7bc8'],
+    { top: 'TOQUIO 2020', bottom: 'TOQUIO', left: 'JPN', right: '20', emblem: 'rings', frame: '#ffffff', stripe: '#c8102e', leftC: '#c8102e', rightC: '#2a3a8a', bottomC: '#ff7bc8' }),
+  paris24: sp('#1c2f6e', '#22387e', '#0e1a45', ['#1c2f6e', '#ffffff', '#c8102e', '#e8b923', '#f1c27d', '#8d5524'],
+    { top: 'PARIS 2024', bottom: 'PARIS', left: 'FRA', right: '24', emblem: 'rings', frame: '#e8b923', stripe: '#c8102e', stripe2: '#ffffff', leftC: '#1c2f6e', rightC: '#c8102e' }),
+};
 
 export function generateCourtTex(scene, key, pal = null) {
   const P = pal || { woods: ['#c98a4c', '#c08043', '#d19459', '#c58648'], grain: '#a76a35', paint: '#3355a8', paintLine: '#2c4b96', apron: '#7a2f2a', line: '#f3efe6' };
@@ -792,7 +843,7 @@ export function generateCourtTex(scene, key, pal = null) {
   r(COURT.left, MID_Y, COURT.right - COURT.left, 1, LINE);
   for (const [x, y] of ellipsePoints(BASKET.x, MID_Y, FT_CIRCLE.rx, FT_CIRCLE.ry)) r(x, y, 1, 1, LINE);
 
-  if (P.special === 'barcelona') drawBarcelona(r, P);
+  if (P.deco) drawSpecial(r, P);
   tex.refresh();
 }
 
