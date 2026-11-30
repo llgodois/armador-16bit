@@ -8,6 +8,7 @@ import { UNLOCKS, FREE_LEGENDS, isAdmin, isUnlocked, unlockOf, checkChallenges, 
 import { saveProfile, submitScore, topScores, isOnline } from '../net/backend.js';
 import { THEME } from '../ui/theme.js';
 import { pageShop, pageItems } from '../game/shopPages.js';
+import { pageHire, pageDreamGoals, rollOffers, checkDreamGoals, HIRE_MIN, lastName, lineupShort } from '../game/dreamHire.js';
 
 // =====================================================================
 //  COMPETITIVO — SOBREVIVÊNCIA: só posses de ataque, 3 vidas.
@@ -42,7 +43,7 @@ export default class CompetitiveScene extends Phaser.Scene {
     kb.on('keydown-ENTER', () => this.onEnter && this.onEnter());
     kb.on('keydown-ESC', () => (this.page === 'menu' ? this.scene.start('Title') : this.scene.restart({ page: 'menu' })));
     if (this.result) return this.pageResult();
-    ({ menu: () => this.pageMenu(), ranking: () => this.pageRanking(), legends: () => this.pageLegends(), shop: () => pageShop(this), items: () => pageItems(this) })[this.page]();
+    ({ menu: () => this.pageMenu(), ranking: () => this.pageRanking(), legends: () => this.pageLegends(), shop: () => pageShop(this), items: () => pageItems(this), hire: () => pageHire(this), dreamgoals: () => pageDreamGoals(this) })[this.page]();
   }
 
   T(x, y, s, o = {}) {
@@ -97,6 +98,7 @@ export default class CompetitiveScene extends Phaser.Scene {
       { label: 'DREAM TEAM', color: 0xffd23a, lines: ['CONTRA O DREAM TEAM 92: CARTAS DOURADAS', 'JORDAN, MAGIC, BIRD, MALONE, EWING...', 'ESCOLHA SEU TIME  -  RANKING E TIMES PROPRIOS'] },
       { label: 'RANKING', color: 0x6fa0ff, lines: ['OS MELHORES DE CADA MODO', 'CLASSICO, ESTILO, PONTOS, COM ITENS E DREAM TEAM'] },
       { label: 'LENDAS', color: 0xff6bd5, lines: ['CUMPRA DESAFIOS PARA LIBERAR LENDAS', 'E JOGUE COM ELAS NO SEU TIME'] },
+      { label: 'DESAFIOS DREAM', color: 0xffd23a, lines: ['METAS BEM DIFICEIS DO MODO DREAM TEAM', 'CADA UMA LIBERA UM CRAQUE (JORDAN, KOBE, BIRD...)', 'PARA O MONTE SEU TIME'] },
       { label: 'LOJA', color: 0x3ad6ff, lines: ['SKINS: TENIS, MUNHEQUEIRA, BOLA, QUADRA, UNIFORME', 'VALEM EM TODOS OS MODOS', 'ITENS: PARA USAR NO MODO COM ITENS'] },
       { label: 'VOLTAR', color: 0xb8b0d0, lines: ['VOLTA PARA A TELA INICIAL'] },
     ];
@@ -146,7 +148,8 @@ export default class CompetitiveScene extends Phaser.Scene {
       else if (at === 4) this.scene.start('Select', { survival: true, survDream: true });
       else if (at === 5) this.scene.restart({ page: 'ranking' });
       else if (at === 6) this.scene.restart({ page: 'legends' });
-      else if (at === 7) this.scene.restart({ page: 'shop' });
+      else if (at === 7) this.scene.restart({ page: 'dreamgoals' });
+      else if (at === 8) this.scene.restart({ page: 'shop' });
       else this.scene.start('Title');
     };
   }
@@ -191,7 +194,7 @@ export default class CompetitiveScene extends Phaser.Scene {
       const hl = highlight && r.name === highlight.name && r.score === highlight.score;
       // o campo "pg" guarda "Armador | Time"
       const [pg, team] = String(r.pg || '').split(' | ');
-      const line = `${String(i + 1).padStart(2)} ${r.name.padEnd(12).slice(0, 12)} ${String(r.score).padStart(3)} ${String(r.baskets).padStart(6)} ${String(r.assists).padStart(6)}  ${(pg || '').padEnd(16).slice(0, 16)} ${(team || '-').slice(0, 13)}`;
+      const line = `${String(i + 1).padStart(2)} ${r.name.padEnd(12).slice(0, 12)} ${String(r.score).padStart(3)} ${String(r.baskets).padStart(6)} ${String(r.assists).padStart(6)}  ${rmode === 'dream' ? (team || '-').slice(0, 30) : `${(pg || '').padEnd(16).slice(0, 16)} ${(team || '-').slice(0, 13)}`}`;
       this.T(16, 56 + i * 11, line, { color: hl ? 0x6dff6d : me ? 0xffe14d : 0xd8d0ee });
     });
     this.T(W / 2, VIEW.H - 30, 'ENTER / ESC VOLTAR', { origin: [0.5, 0], color: 0xb8b0d0 });
@@ -283,6 +286,8 @@ export default class CompetitiveScene extends Phaser.Scene {
     let record = false;
     let got = [];
     let teams = [];
+    let dreamGot = [];
+    this.hireOffers = null;
     if (p) {
       record = base > (p.best || 0);
       p.coins += coins;
@@ -294,6 +299,11 @@ export default class CompetitiveScene extends Phaser.Scene {
       const umode = THEME.modern ? 'classico' : r.style ? 'estilo' : r.points ? 'pontos' : r.itemsMode ? 'itens' : r.dream ? 'dream' : 'classico';
       // (DREAM TEAM com time montado: a pontuação conta para cada time de onde veio um jogador)
       teams = r.sources ? [...new Set(r.sources)].flatMap((id) => recordTeamScore(p, id, r.score, umode)) : recordTeamScore(p, r.team, THEME.modern ? base : r.score, umode);
+      // DREAM TEAM: desafios de jogador e a contratação (escolher 1 de 3)
+      if (r.dream) {
+        dreamGot = checkDreamGoals(p, r);
+        this.hireOffers = rollOffers(p, r.score);
+      }
     }
     this.header('FIM DE JOGO', 0x6dff6d);
     this.T(W / 2, 46, `${r.score} PONTOS`, { scale: 3, origin: [0.5, 0], color: 0xffe14d });
@@ -304,7 +314,9 @@ export default class CompetitiveScene extends Phaser.Scene {
       ? `${2 * (r.fgm - r.tpm)} DE CESTAS DE 2  +  ${3 * r.tpm} DE CESTAS DE 3  +  ${r.ast} DE ASSISTENCIAS`
       : `${r.fgm} CESTAS  +  ${r.ast} ASSISTENCIAS${bonusTxt}`;
     this.T(W / 2, 74, `${conta}   -   ${r.poss} POSSES`, { origin: [0.5, 0], color: 0xd8d0ee });
-    this.T(W / 2, 86, `ARMADOR: ${r.pg}   -   TIME: ${r.teamName || '-'}`, { origin: [0.5, 0], color: 0x6fa0ff });
+    // (DREAM: o time montado aparece com os 5 escalados, o 1º é o seu armador)
+    if (r.lineup) this.T(W / 2, 86, `TIME: ${r.lineup.map((l) => lastName(l.name)).join(', ')}`.slice(0, 76), { origin: [0.5, 0], color: 0x6fa0ff });
+    else this.T(W / 2, 86, `ARMADOR: ${r.pg}   -   TIME: ${r.teamName || '-'}`, { origin: [0.5, 0], color: 0x6fa0ff });
     let y = 104;
     if (p) {
       this.T(W / 2, y, `+${coins} MOEDAS  (TOTAL ${p.coins})`, { origin: [0.5, 0], color: 0xffe14d });
@@ -314,21 +326,32 @@ export default class CompetitiveScene extends Phaser.Scene {
         y += 12;
       }
       // (64: muitos desafios de uma vez estouravam a tela: vira uma lista corrida em poucas linhas)
-      if (THEME.modern && got.length > 2) {
-        const names = got.map((id) => (LEGENDS.find((x) => x.id === id) || { name: id }).name.toUpperCase());
+      // muitos de uma vez estouravam a tela: vira uma lista corrida em poucas linhas
+      const bulk = (title, names, c1, c2) => {
         const lines = [''];
         for (const n of names) {
           const cur = lines[lines.length - 1];
-          if ((cur + ', ' + n).length > 78 && cur) lines.push(n);
+          if ((cur + ', ' + n).length > (THEME.modern ? 78 : 70) && cur) lines.push(n);
           else lines[lines.length - 1] = cur ? `${cur}, ${n}` : n;
         }
-        this.T(W / 2, y, `DESAFIOS CUMPRIDOS (${names.length}) - LENDAS LIBERADAS:`, { origin: [0.5, 0], color: 0xff6bd5 });
+        this.T(W / 2, y, title, { origin: [0.5, 0], color: c1 });
         y += 11;
-        for (const ln of lines.slice(0, 3)) {
-          this.T(W / 2, y, ln + (ln === lines[2] && lines.length > 3 ? ' ...' : ''), { origin: [0.5, 0], color: 0xffb3ea });
+        for (const ln of lines.slice(0, 2)) {
+          this.T(W / 2, y, ln + (ln === lines[1] && lines.length > 2 ? ' ...' : ''), { origin: [0.5, 0], color: c2 });
           y += 10;
         }
+      };
+      if (got.length > 2) {
+        bulk(`DESAFIOS CUMPRIDOS (${got.length}) - LENDAS LIBERADAS:`, got.map((id) => (LEGENDS.find((x) => x.id === id) || { name: id }).name.toUpperCase()), 0xff6bd5, 0xffb3ea);
         got = [];
+      }
+      if (teams.length > 2) {
+        bulk(`TIMES HISTORICOS LIBERADOS (${teams.length}):`, teams.map((t) => t.name.toUpperCase()), 0xffe14d, 0xfff2b0);
+        teams = [];
+      }
+      if (dreamGot.length > 2) {
+        bulk(`DESAFIOS DREAM (${dreamGot.length}) - CRAQUES LIBERADOS:`, dreamGot.map((d) => d.who), 0xffd23a, 0xfff2b0);
+        dreamGot = [];
       }
       for (const id of got) {
         const l = LEGENDS.find((x) => x.id === id);
@@ -339,8 +362,16 @@ export default class CompetitiveScene extends Phaser.Scene {
         this.T(W / 2, y, `TIME HISTORICO LIBERADO${THEME.modern || !(r.style || r.points || r.itemsMode || r.dream) ? '' : r.style ? ' (ESTILO)' : r.points ? ' (PONTOS)' : r.itemsMode ? ' (ITENS)' : ' (DREAM)'}: ${t.name.toUpperCase()}!`, { origin: [0.5, 0], color: 0xffe14d });
         y += 12;
       }
+      for (const d of dreamGot) {
+        this.T(W / 2, y, `DESAFIO DREAM: ${d.who} LIBERADO!`, { origin: [0.5, 0], color: 0xffd23a });
+        y += 12;
+      }
+      if (r.dream && r.score < HIRE_MIN) {
+        this.T(W / 2, y, `FACA ${HIRE_MIN}+ PONTOS PARA CONTRATAR UM JOGADOR`, { origin: [0.5, 0], color: 0x7a7290 });
+        y += 12;
+      }
       await saveProfile(p);
-      if (!isAdmin(p)) await submitScore({ name: p.name, score: r.score, baskets: r.fgm, assists: r.ast, pg: `${r.pg} | ${r.teamName || ''}${THEME.modern ? '' : r.style ? ' | ESTILO' : r.points ? ' | PONTOS' : r.itemsMode ? ' | ITENS' : r.dream ? ' | DREAM' : ''}` });
+      if (!isAdmin(p)) await submitScore({ name: p.name, score: r.score, baskets: r.fgm, assists: r.ast, pg: `${r.pg} | ${r.lineup ? lineupShort(r.lineup) : r.teamName || ''}${THEME.modern ? '' : r.style ? ' | ESTILO' : r.points ? ' | PONTOS' : r.itemsMode ? ' | ITENS' : r.dream ? ' | DREAM' : ''}` });
     } else this.T(W / 2, y, 'CONVIDADO: ENTRE NUMA CONTA PARA SALVAR NO RANKING', { origin: [0.5, 0], color: 0xff9a4d });
     if (!this.sys.isActive() || gen !== this.gen) return;
     const rows = (await topScores(5, THEME.modern ? null : r.style ? 'estilo' : r.points ? 'pontos' : r.itemsMode ? 'itens' : r.dream ? 'dream' : 'classico')) || [];
@@ -351,8 +382,13 @@ export default class CompetitiveScene extends Phaser.Scene {
       const hl = p && row.name === p.name && row.score === r.score;
       const team = String(row.pg || '').split(' | ')[1] || '-';
       if (THEME.modern) return this.rankRow64(row, i, y + 12 + i * 10, hl ? 0x6dff6d : 0xd8d0ee, W / 2 - 170);
-      this.T(W / 2, y + 12 + i * 10, `${i + 1}. ${row.name.padEnd(12)} ${String(row.score).padStart(4)}   ${team.padEnd(13).slice(0, 13)}`, { origin: [0.5, 0], color: hl ? 0x6dff6d : 0xd8d0ee });
+      this.T(W / 2, y + 12 + i * 10, `${i + 1}. ${row.name.padEnd(12)} ${String(row.score).padStart(4)}   ${r.dream ? team.slice(0, 29) : team.padEnd(13).slice(0, 13)}`, { origin: [0.5, 0], color: hl ? 0x6dff6d : 0xd8d0ee });
     });
+    if (this.hireOffers) {
+      this.T(W / 2, VIEW.H - 30, 'ENTER: CONTRATAR 1 JOGADOR (ESCOLHA ENTRE 3)    ESC: MENU', { origin: [0.5, 0], color: 0xffd23a });
+      this.onEnter = () => this.scene.restart({ page: 'hire' });
+      return;
+    }
     this.T(W / 2, VIEW.H - 30, 'ENTER: JOGAR DE NOVO    ESC: MENU', { origin: [0.5, 0], color: 0xb8b0d0 });
     this.onEnter = () => (r.itemsMode ? this.scene.restart({ page: 'items' }) : this.scene.start('Select', { survival: true, survStyle: !!r.style, survPoints: !!r.points, survDream: !!r.dream }));
   }

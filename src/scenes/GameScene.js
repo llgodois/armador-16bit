@@ -11,6 +11,7 @@ import { benchOf } from '../data/teams.js';
 import { generatePlayerTexture, generateBallTex, generateCourtTex, BARCELONA_PAL } from '../art/sprites.js';
 import { cosmeticsOf, uniformColors, pgLook, useItems, ITEMS } from '../game/shop.js';
 import { ballFx } from '../game/ballfx.js';
+import { lineupOf } from '../game/dreamHire.js';
 import { saveProfile } from '../net/backend.js';
 import { BADGES } from '../data/badges.js';
 import { LESSONS, CHALLENGES, MECHANICS, saveResult } from '../data/training.js';
@@ -1576,7 +1577,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.state === 'done') return;
     this.state = 'done';
     const st = this.stats;
-    const result = { score: this.survScore(), classic: st.fgm + st.ast + (this.survBonus || 0), points: !!this.survPoints, fgm: st.fgm, ast: st.ast, tpm: st.tpm, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, itemsMode: !!this.survItems, dream: !!this.survDream, items: [...this.items], pg: this.pg.info.name, team: this.homeTeam.id, sources: this.homeTeam.sources || null, teamName: this.homeTeam.name };
+    const result = { score: this.survScore(), classic: st.fgm + st.ast + (this.survBonus || 0), points: !!this.survPoints, fgm: st.fgm, ast: st.ast, tpm: st.tpm, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, itemsMode: !!this.survItems, dream: !!this.survDream, items: [...this.items], pg: this.pg.info.name, team: this.homeTeam.id, sources: this.homeTeam.sources || null, lineup: this.survDream ? lineupOf(this.homeTeam) : null, teamName: this.homeTeam.name };
     this.events.emit('banner', 'FIM!', `${result.score} PONTOS`, 0xffe14d, 1.4);
     sfx.play('buzzer');
     this.time.delayedCall(1500, () => {

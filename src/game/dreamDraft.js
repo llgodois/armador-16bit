@@ -27,7 +27,10 @@ export function draftPool(profile) {
   const out = [];
   // atuais + todo histórico já liberado em QUALQUER submodo da Sobrevivência
   const MODES = ['classico', 'estilo', 'pontos', 'itens', 'dream'];
-  const teams = [...FRANCHISES, ...HISTORIC.filter((h) => MODES.some((m) => isTeamUnlocked(profile, h, m)))];
+  const open = HISTORIC.filter((h) => MODES.some((m) => isTeamUnlocked(profile, h, m)));
+  const teams = [...FRANCHISES, ...open];
+  // + jogadores liberados um por um (contratação e desafios DREAM): "pl:<time>_<p|b><pos>"
+  const one = new Set(((profile && profile.unlocked) || []).filter((u) => u.startsWith('pl:')).map((u) => u.slice(3)));
   for (const t of teams) {
     const add = (p, i, b) => {
       if (!p || p.nick === 'Reserva') return;
@@ -36,6 +39,11 @@ export function draftPool(profile) {
     t.players.forEach((p, i) => add(p, i, false));
     // (reservas gerados pelo jogo têm apelido "Reserva": ficam de fora)
     if (Array.isArray(t.bench)) t.bench.forEach((p, i) => i < 5 && add(p, i, true));
+  }
+  for (const t of HISTORIC) {
+    if (open.includes(t)) continue;
+    t.players.forEach((p, i) => one.has(`${t.id}_p${i}`) && out.push({ key: `${t.id}_p${i}`, p, pos: i, team: t, ovr: ratingOf(p) }));
+    if (Array.isArray(t.bench)) t.bench.forEach((p, i) => one.has(`${t.id}_b${i}`) && out.push({ key: `${t.id}_b${i}`, p, pos: i, team: t, ovr: ratingOf(p) }));
   }
   return out;
 }
