@@ -1782,7 +1782,12 @@ export default class GameScene extends Phaser.Scene {
       u.moveDir(m.x, m.y, speed * m.k, dt);
     } else u.moveDir(0, 0, 0, dt);
     if (this.v64 && hasBall) driveContact(this, u, dt); // (só no 64) contato na infiltração
-    const aim = moving ? { x: ix, y: iy } : { x: u.facing.x, y: u.facing.y };
+    // (16-bit) mira do passe: o analógico/seta costuma voltar ao centro um instante antes de soltar o
+    // botão; aí valia a direção do corpo (que num toque rápido nem virou) e o passe ia para o lado errado.
+    // Agora vale a última direção apontada nos últimos 0,5 s.
+    if (moving && hasBall) this.lastAim = { x: ix, y: iy, t: this.time.now };
+    const recent = !this.v64 && this.lastAim && this.time.now - this.lastAim.t < 500;
+    const aim = moving ? { x: ix, y: iy } : recent ? { x: this.lastAim.x, y: this.lastAim.y } : { x: u.facing.x, y: u.facing.y };
 
     // J segurado + L = passe QUICADO (mais difícil de interceptar)
     if (this.btn.L.just && hasBall && this.btn.J.isDown && this.passTarget && !this.inbound) {
