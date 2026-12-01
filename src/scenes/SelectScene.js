@@ -79,7 +79,11 @@ export default class SelectScene extends Phaser.Scene {
     // DREAM TEAM: você monta o time com jogadores dos times liberados (o PG é você)
     this.draft = null;
     this.sel.homeC = !!this.survDream;
-    if (this.survDream) this.steps = ['draft', 'rules', 'go'];
+    if (this.survDream) {
+      this.steps = ['draft', 'rules', 'go'];
+      // (sem a etapa do armador: a lenda escolhida em outro modo entrava no lugar do PG montado)
+      this.sel.legend = 0;
+    }
     // COMPETITIVO: o adversário é sempre o mesmo — Chicago Bulls 96 (Jordan) — para o ranking ser justo
     if (this.survival) {
       this.sel.away = FRANCHISES.findIndex((t) => t.id === 'touros');
