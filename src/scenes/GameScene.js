@@ -12,6 +12,7 @@ import { generatePlayerTexture, generateBallTex, generateCourtTex, BARCELONA_PAL
 import { cosmeticsOf, uniformColors, pgLook, useItems, ITEMS } from '../game/shop.js';
 import { ballFx } from '../game/ballfx.js';
 import { lineupOf } from '../game/dreamHire.js';
+import { pickCoachPlay, coachMatches, KIND_LABEL } from '../game/coach.js';
 import { saveProfile } from '../net/backend.js';
 import { BADGES } from '../data/badges.js';
 import { LESSONS, CHALLENGES, MECHANICS, saveResult } from '../data/training.js';
@@ -109,6 +110,9 @@ export default class GameScene extends Phaser.Scene {
     this.survPoints = !!setup.survPoints;
     // Competitivo DREAM TEAM (16-bit): contra o Dream Team 92 (cartas douradas)
     this.survDream = !!(setup.survival && setup.survDream);
+    // Competitivo TREINADOR (16-bit): o técnico desenha a jogada de cada posse; só vale se executar
+    this.survCoach = !!(setup.survival && setup.survCoach);
+    this.coachHits = 0;
     this.lives = 3;
     // Competitivo COM ITENS (16-bit): itens escolhidos antes da partida, gastos agora
     this.survItems = !!(setup.survival && setup.survItems);
@@ -808,6 +812,38 @@ export default class GameScene extends Phaser.Scene {
     } else this.track.oppPts += pts;
   }
 
+  // ------------------------------------------------------------------ TREINADOR (16-bit)
+  // começo de cada posse: o técnico desenha outra jogada e a chama (as linhas aparecem na hora)
+  coachNewPlay() {
+    const c = pickCoachPlay(this, this.coach && this.coach.index, this.coach && this.coach.player);
+    this.coach = c;
+    if (!c) return;
+    this.coachCalling = true;
+    this.callPlay(c.index);
+    this.coachCalling = false;
+    const who = c.player === this.pg ? 'VOCE' : `${c.role} ${this.shortName(c.player)}`;
+    this.events.emit('toast', `TREINADOR: ${c.def.name.toUpperCase()} - CESTA: ${who} ${KIND_LABEL[c.kind]}${c.player === this.pg ? '' : ' (PASSE SEU)'}`, 0x6dff6d);
+    if (!this.coachTag) this.coachTag = new PixelText(this, 0, 0, 'FINALIZA', { color: 0x6dff6d, origin: 0.5, depth: 4001 });
+  }
+  // marca em cima de quem tem que finalizar
+  updateCoachTag() {
+    const t = this.coachTag;
+    if (!t) return;
+    const p = this.coach && this.offSide === 'home' ? this.coach.player : null;
+    t.setVisible(!!p);
+    if (p) t.setPosition(Math.round(p.x), Math.round(p.y - p.headY - 26 - p.lift));
+  }
+  // cesta do seu time: vale (+1) só se foi a jogada desenhada; senão a posse conta como perdida
+  coachCheck(s, assisted) {
+    if (coachMatches(this, s, assisted)) {
+      this.coachHits++;
+      this.floatText(this.basket.x, this.basket.y - 60, 'JOGADA EXECUTADA! +1', 0x6dff6d);
+    } else {
+      this.possPts = 0;
+      this.floatText(this.basket.x, this.basket.y - 60, 'FORA DA JOGADA: NAO VALE', 0xff9a4d);
+    }
+  }
+
   // ------------------------------------------------------------------ defesa lê jogadas repetidas (16-bit)
   // Cada finalização do SEU time conta: repetir o mesmo tipo faz a defesa ler; variar "esfria" os outros.
   // repStep(kind) = quantas vezes seguidas além da 1ª (0 = jogada nova). A ponte aérea tem o freio mais forte.
@@ -1479,6 +1515,7 @@ export default class GameScene extends Phaser.Scene {
   // ------------------------------------------------------------------ COMPETITIVO: sobrevivência
   // Quando a bola vai para o adversário, a posse acabou: pontuou = segue; não pontuou = perde 1 vida.
   updateSurvival() {
+    if (this.survCoach) this.updateCoachTag();
     const score = this.survScore();
     this.events.emit('contestHud', `VIDAS ${'O'.repeat(Math.max(0, this.lives))}${'-'.repeat(Math.max(0, 3 - this.lives))}   PONTOS ${score}   POSSE ${this.survPoss + 1}`);
     if (this.offSide !== 'away' || this.state !== 'live') return;
@@ -1548,6 +1585,7 @@ export default class GameScene extends Phaser.Scene {
   // PONTOS = 2 por cesta de 2, 3 por cesta de 3, 1 por assistência
   survScore() {
     const st = this.stats;
+    if (this.survCoach) return this.coachHits || 0;
     if (this.survPoints) return 2 * st.fgm + st.tpm + st.ast;
     return st.fgm + st.ast + (this.survBonus || 0);
   }
@@ -1560,6 +1598,7 @@ export default class GameScene extends Phaser.Scene {
 
   // Competitivo COM ITENS: relógio extra em toda posse; mão quente e o aviso só na 1ª
   itemsOnPossession() {
+    if (this.survCoach) this.coachNewPlay();
     // (16-bit) começo da posse protegido: a defesa não rouba de você na apresentação nem nos 2,5 s seguintes
     if (!this.v64) this.stealGraceUntil = this.time.now + 900 + 2500;
     if (!this.items || !this.items.size) return;
@@ -1609,7 +1648,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.state === 'done') return;
     this.state = 'done';
     const st = this.stats;
-    const result = { score: this.survScore(), classic: st.fgm + st.ast + (this.survBonus || 0), points: !!this.survPoints, fgm: st.fgm, ast: st.ast, tpm: st.tpm, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, itemsMode: !!this.survItems, dream: !!this.survDream, items: [...this.items], pg: this.pg.info.name, team: this.homeTeam.id, sources: this.homeTeam.sources || null, lineup: this.survDream ? lineupOf(this.homeTeam) : null, teamName: this.homeTeam.name };
+    const result = { score: this.survScore(), classic: this.survCoach ? this.coachHits || 0 : st.fgm + st.ast + (this.survBonus || 0), coach: !!this.survCoach, points: !!this.survPoints, fgm: st.fgm, ast: st.ast, tpm: st.tpm, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, itemsMode: !!this.survItems, dream: !!this.survDream, items: [...this.items], pg: this.pg.info.name, team: this.homeTeam.id, sources: this.homeTeam.sources || null, lineup: this.survDream ? lineupOf(this.homeTeam) : null, teamName: this.homeTeam.name };
     this.events.emit('banner', 'FIM!', `${result.score} PONTOS`, 0xffe14d, 1.4);
     sfx.play('buzzer');
     this.time.delayedCall(1500, () => {
@@ -2325,6 +2364,10 @@ export default class GameScene extends Phaser.Scene {
   // i = índice no PLAY_LIBRARY
   callPlay(i, ai = false) {
     if (i === undefined || i === null) return;
+    if (this.survCoach && !ai && !this.coachCalling) {
+      this.events.emit('toast', 'NO MODO TREINADOR QUEM CHAMA A JOGADA E O TECNICO', 0xff9a4d);
+      return;
+    }
     if (this.play) this.play.finish();
     this.offenseAI.motion.release(this.offTeam);
     this.play = createPlay(i, this);
@@ -3319,6 +3362,7 @@ export default class GameScene extends Phaser.Scene {
     }
 
     if (team === 'home') this.possPts += pts;
+    if (team === 'home' && this.survCoach && !isFT) this.coachCheck(s, !!(this.assist && this.assist.player === s.shooter && this.time.now - this.assist.time < OFFENSE.assistWindow * 1000) || this.possAssist);
     if (this.practice) {
       // treino livre: soma a posse e começa outra
       this.prac.possPts += pts;

@@ -26,7 +26,7 @@ export const teamLabel = (t) => (t.era && !/\d\d$/.test(t.name) ? `${t.name} ${y
 export function draftPool(profile) {
   const out = [];
   // atuais + todo histórico já liberado em QUALQUER submodo da Sobrevivência
-  const MODES = ['classico', 'estilo', 'pontos', 'itens', 'dream'];
+  const MODES = ['classico', 'estilo', 'pontos', 'itens', 'dream', 'treinador'];
   const open = HISTORIC.filter((h) => MODES.some((m) => isTeamUnlocked(profile, h, m)));
   const teams = [...FRANCHISES, ...open];
   // + jogadores liberados um por um (contratação e desafios DREAM): "pl:<time>_<p|b><pos>"

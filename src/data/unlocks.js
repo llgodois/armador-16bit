@@ -75,6 +75,8 @@ export const MODE_REQ = {
   itens: { base: 30, step: 5, extraOriginal: 10, label: ' (ITENS)' },
   // contra o Dream Team é bem mais difícil: pede menos
   dream: { base: 10, step: 2, extraOriginal: 5, label: ' (DREAM)' },
+  // treinador: cada ponto é uma jogada executada (bem mais difícil)
+  treinador: { base: 10, step: 2, extraOriginal: 5, label: ' (TREINADOR)' },
 };
 const req = (mode) => MODE_REQ[mode] || MODE_REQ.classico;
 const keyOf = (id, mode) => (!mode || mode === 'classico' ? id : `${mode}:${id}`);

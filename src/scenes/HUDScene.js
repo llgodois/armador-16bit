@@ -33,8 +33,8 @@ export default class HUDScene extends Phaser.Scene {
     this.awayArrow = new PixelText(this, 8, 17, '>', { color: 0xffe14d });
     // (16-bit, Sobrevivência: no lugar do placar, os pontos de ranking vindos de cestas e de assistências)
     this.survSplit = gs.survival && !THEME.modern;
-    new PixelText(this, 15, 8, this.survSplit ? 'CESTAS' : gs.homeTeam.name, { color: this.survSplit ? 0x6dff6d : teamHudColor(gs.homeTeam) });
-    new PixelText(this, 15, 17, this.survSplit ? 'ASSISTENCIAS' : gs.awayTeam.name, { color: this.survSplit ? 0x6fa0ff : teamHudColor(gs.awayTeam) });
+    new PixelText(this, 15, 8, this.survSplit ? (gs.survCoach ? 'JOGADAS' : 'CESTAS') : gs.homeTeam.name, { color: this.survSplit ? 0x6dff6d : teamHudColor(gs.homeTeam) });
+    new PixelText(this, 15, 17, this.survSplit ? (gs.survCoach ? 'POSSES' : 'ASSISTENCIAS') : gs.awayTeam.name, { color: this.survSplit ? 0x6fa0ff : teamHudColor(gs.awayTeam) });
     this.homeScore = new PixelText(this, 103, 8, '0', { origin: [1, 0] });
     this.awayScore = new PixelText(this, 103, 17, '0', { origin: [1, 0] });
     // tema moderno (versão 3D): faixa com a cor de cada time, estilo placar de TV
@@ -181,8 +181,8 @@ export default class HUDScene extends Phaser.Scene {
     if (!g || !g.offTeam) return;
     if (this.survSplit) {
       // (PONTOS: os pontos que vieram de cestas — 2 ou 3 cada)
-      this.homeScore.setText(String(g.survPoints ? 2 * g.stats.fgm + g.stats.tpm : g.stats.fgm));
-      this.awayScore.setText(String(g.stats.ast));
+      this.homeScore.setText(String(g.survCoach ? g.coachHits || 0 : g.survPoints ? 2 * g.stats.fgm + g.stats.tpm : g.stats.fgm));
+      this.awayScore.setText(String(g.survCoach ? g.survPoss || 0 : g.stats.ast));
       this.homeArrow.setVisible(false);
       this.awayArrow.setVisible(false);
     } else {
