@@ -808,11 +808,41 @@ export default class GameScene extends Phaser.Scene {
     } else this.track.oppPts += pts;
   }
 
+  // ------------------------------------------------------------------ defesa lê jogadas repetidas (16-bit)
+  // Cada finalização do SEU time conta: repetir o mesmo tipo faz a defesa ler; variar "esfria" os outros.
+  // repStep(kind) = quantas vezes seguidas além da 1ª (0 = jogada nova). A ponte aérea tem o freio mais forte.
+  repStep(kind) {
+    if (this.v64) return 0;
+    const n = (this.rep && this.rep[kind]) || 0;
+    return Math.max(0, n - 1);
+  }
+  noteRepeat(kind) {
+    if (this.v64) return;
+    const r = this.rep || (this.rep = { alley: 0, drive: 0, mid: 0, three: 0 });
+    for (const k of Object.keys(r)) r[k] = k === kind ? Math.min(8, r[k] + 1) : Math.max(0, r[k] - 1);
+    if (r[kind] >= 3 && !(this.repWarned && this.repWarned[kind])) {
+      this.repWarned = { ...(this.repWarned || {}), [kind]: true };
+      const what = { alley: 'PONTE AEREA', drive: 'INFILTRACAO', mid: 'ARREMESSO DE MEIA', three: 'BOLA DE 3' }[kind];
+      this.events.emit('toast', `A DEFESA ESTA LENDO: ${what}. VARIE!`, 0xff9a4d);
+    }
+    if (r[kind] < 2 && this.repWarned) this.repWarned[kind] = false;
+  }
+  // multiplicador da chance pela repetição (só o seu time)
+  repMult(p, kind) {
+    if (this.v64 || p.team !== 'home') return 1;
+    const st = this.repStep(kind);
+    const per = { alley: 0.12, drive: 0.06, mid: 0.04, three: 0.04 }[kind];
+    const min = { alley: 0.4, drive: 0.7, mid: 0.8, three: 0.8 }[kind];
+    return Math.max(min, 1 - per * st);
+  }
+
   // ------------------------------------------------------------------ ponte aérea
   finishAlleyOop(p) {
     const contest = this.contestFactor(p, 22, 0.35);
-    const chance = clamp(0.74 * p.skills.finishing * contest * this.heatMult(p) * (this.passerBoost(p) ? 1.1 : 1), 0.1, 0.92);
-    if (this.tryBlock(p, 1.3)) return;
+    const chance = clamp(0.74 * p.skills.finishing * contest * this.heatMult(p) * (this.passerBoost(p) ? 1.1 : 1) * this.repMult(p, 'alley'), 0.1, 0.92);
+    const blockRead = p.team === 'home' ? 1 + 0.25 * this.repStep('alley') : 1; // (repetida: o pivô já espera)
+    if (p.team === 'home') this.noteRepeat('alley');
+    if (this.tryBlock(p, 1.3 * blockRead)) return;
     const made = Math.random() < chance;
     p.setPose('shoot', 0.45);
     p.lift = 12;
@@ -2253,7 +2283,16 @@ export default class GameScene extends Phaser.Scene {
         if (from === this.user) this.floatText(from.x, from.y - from.headY - 12, 'PASSE CRUZADO', 0x6fa0ff);
       }
     }
-    const ic = this.defenseAI.rollIntercept(from, to, mult);
+    let ic = this.defenseAI.rollIntercept(from, to, mult);
+    // (16-bit) ponte aérea repetida: quem protege o aro já espera o passe alto e corta antes de chegar
+    if (!ic && this.ball.lob && from.team === 'home' && !this.v64 && distToBasket(to, this.dir) < 90) {
+      const st = this.repStep('alley');
+      const d = this.defTeam.filter((x) => x !== this.user && !(x.stun > 0)).sort((a, b) => Math.hypot(a.x - to.x, a.y - to.y) - Math.hypot(b.x - to.x, b.y - to.y))[0];
+      if (st > 0 && d && Math.hypot(d.x - to.x, d.y - to.y) < 60 && Math.random() < Math.min(0.5, 0.1 * st)) {
+        ic = { defender: d, point: { x: from.x + (to.x - from.x) * 0.85, y: from.y + (to.y - from.y) * 0.85 } };
+        this.floatText(d.x, d.y - d.headY - 14, 'LEU A PONTE AEREA!', 0xff9a4d);
+      }
+    }
     this.ball.pass(from, to, ic ? ic.defender : null, ic ? ic.point : null, speed);
     from.pose = null;
     from.drive = null;
@@ -2933,8 +2972,12 @@ export default class GameScene extends Phaser.Scene {
 
   shoot(shooter, q, label = null, color = 0xffffff, green = false) {
     let chance = this.shotChance(shooter, q);
-    if (this.tryBlock(shooter)) return;
     const three = isThree(shooter, this.dir);
+    if (shooter.team === 'home') {
+      chance *= this.repMult(shooter, three ? 'three' : 'mid');
+      this.noteRepeat(three ? 'three' : 'mid');
+    }
+    if (this.tryBlock(shooter)) return;
     const foul = this.shootingFoul(shooter, 'jump');
     // verde: garantido se for bom arremessador livre; senão, ainda ganha um bônus forte
     const sure = green && this.greenMakes(shooter);
@@ -3089,8 +3132,12 @@ export default class GameScene extends Phaser.Scene {
       chance *= 0.92;
     }
     if (p.team === 'away') chance *= this.difficulty.shoot;
-    chance *= this.readMult(p) * this.heatMult(p) * this.energyMult(p) * this.adjMult(p, 'fin') * this.zoneMult(p, 'garrafao') * this.badgeMult(p);
+    chance *= this.readMult(p) * this.heatMult(p) * this.energyMult(p) * this.adjMult(p, 'fin') * this.zoneMult(p, 'garrafao') * this.badgeMult(p) * this.repMult(p, 'drive');
     chance = clamp(this.shotMods(p, chance), SHOT.minChance, LAYUP.maxChance);
+    if (p.team === 'home') {
+      blockMult *= 1 + 0.15 * this.repStep('drive');
+      this.noteRepeat('drive');
+    }
     if (this.tryBlock(p, blockMult)) return;
     const foul = !dunk && (this.shootingFoul(p, 'layup') || (foulMult > 1 && Math.random() < 0.08));
     const made = Math.random() < chance * (foul ? FOUL.madeMult : 1);
