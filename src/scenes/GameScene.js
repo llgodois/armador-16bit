@@ -882,6 +882,15 @@ export default class GameScene extends Phaser.Scene {
       this.events.emit('toast', `A DEFESA ESTA LENDO: ${what}. VARIE!`, 0xff9a4d);
     }
     if (r[kind] < 2 && this.repWarned) this.repWarned[kind] = false;
+    // infiltrando toda hora: a defesa fecha o garrafão (aviso uma vez; abre de novo quando você varia)
+    const pk = this.paintPack();
+    if (pk > 0 && !this.packWarned) {
+      this.packWarned = true;
+      this.events.emit('toast', 'A DEFESA FECHOU O GARRAFAO: SOLTE PARA OS CHUTADORES!', 0xff9a4d);
+    } else if (pk === 0 && this.packWarned) {
+      this.packWarned = false;
+      this.events.emit('toast', 'O GARRAFAO ABRIU DE NOVO', 0x6dff6d);
+    }
   }
   // multiplicador da chance pela repetição (só o seu time)
   repMult(p, kind) {
@@ -992,11 +1001,47 @@ export default class GameScene extends Phaser.Scene {
         }
       }
     }
+    // (16-bit) o técnico deles LÊ A SUA FORMAÇÃO: depois de algumas posses seguidas nela, responde
+    if (this.readFormation()) return;
     // Disfarce: mostra um esquema e usa outro depois do primeiro passe
     if (Math.random() < READ.disguiseChance * this.difficulty.dbl) {
       const others = DEF_SCHEMES.filter((s) => s !== this.oppScheme && !s.press);
       this.oppDisguise = { show: others[Math.floor(Math.random() * others.length)], t: READ.disguiseTime };
     }
+  }
+
+  // Formação repetida: fácil lê em 5 posses, normal em 3, difícil/Competitivo em 2. Trocar de formação zera.
+  //   5 ABERTOS -> trocas em todo bloqueio (fica colado nos chutadores; o garrafão fica vazio)
+  //   4 E 1     -> hedge no pick and roll (a ajuda sai do canto)
+  //   3 E 2     -> zona 2-3 fechando o garrafão (os chutadores parados ficam mais soltos)
+  readFormation() {
+    if (this.v64 || this.training || this.street) return false;
+    const fm = this.formation || 'motion';
+    const s = this.fmSeen && this.fmSeen.id === fm ? this.fmSeen : (this.fmSeen = { id: fm, n: 0, read: false });
+    s.n++;
+    if (fm === 'motion') return false;
+    const need = this.difficulty.def >= 1.1 ? 2 : this.difficulty.def < 1 ? 5 : 3;
+    if (s.n < need) return false;
+    const COUNTER = { '5out': 'switch', '4out1in': 'hedge', '3out2in': 'zone' };
+    this.oppScheme = schemeById(COUNTER[fm]);
+    this.oppDisguise = null;
+    if (!s.read) {
+      s.read = true;
+      this.time.delayedCall(300, () =>
+        this.events.emit('toast', `TECNICO DELES LEU O ${formationById(fm).short}: ${this.oppScheme.name.toUpperCase()}`, 0xff9a4d),
+      );
+    }
+    return true;
+  }
+
+  // (16-bit) infiltração repetida: a defesa afunda e fecha o garrafão (0 = normal, 1 = garrafão fechado).
+  // Some quando você varia (arremessos de fora tiram as infiltrações da conta).
+  paintPack() {
+    if (this.v64 || this.offSide !== 'home') return 0;
+    const n = (this.rep && this.rep.drive) || 0;
+    // no 5 ABERTOS o garrafão vazio chama a atenção mais cedo
+    const from = this.formation === '5out' ? 2 : 3;
+    return clamp((n - from + 1) / 3, 0, 1);
   }
 
   // ------------------------------------------------------------------ entrada (teclado + gamepad)

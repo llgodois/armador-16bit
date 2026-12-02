@@ -145,9 +145,13 @@ export default class DefenseAI {
     if (!hasBall && !ignoreHelp && !press) {
       const hx = (ball.x + B.x) / 2;
       const hy = (ball.y + B.y) / 2;
-      const sag = (DEFENSE.helpSag * clamp((90 - three) / 40, 0, 1) + (nonShooter ? DEFENSE.sagByShooting * 0.3 : 0)) / Math.sqrt(d.skills.defense);
-      x = lerp(x, hx, sag);
-      y = lerp(y, hy, sag);
+      // (16-bit) garrafão fechado (você infiltra toda hora): todo mundo afunda, até quem marca chutador
+      const pack = g.paintPack ? g.paintPack() : 0;
+      const sag = (DEFENSE.helpSag * clamp((90 - three) / 40, 0, 1) + (nonShooter ? DEFENSE.sagByShooting * 0.3 : 0)) / Math.sqrt(d.skills.defense) + pack * (shooter ? 0.22 : 0.38);
+      const tx = lerp(hx, B.x, pack * 0.5);
+      const ty = lerp(hy, B.y, pack * 0.5);
+      x = lerp(x, tx, Math.min(0.75, sag));
+      y = lerp(y, ty, Math.min(0.75, sag));
     }
     return { x, y };
   }
@@ -178,7 +182,8 @@ export default class DefenseAI {
 
   findHelper(handler) {
     const g = this.game;
-    if (!handler || this.scheme().zone || distToBasket(handler, g.dir) > DEFENSE.helpDriveDist) return null;
+    const pack = g.paintPack ? g.paintPack() : 0;
+    if (!handler || this.scheme().zone || distToBasket(handler, g.dir) > DEFENSE.helpDriveDist + 45 * pack) return null;
     const own = this.defenderOf(handler);
     if (own && own.stun <= 0 && !g.offenseAI.laneOpen(handler)) return null;
     let best = null;
@@ -186,14 +191,15 @@ export default class DefenseAI {
     for (const d of g.defTeam) {
       if (d === own || d === g.user || d.stun > 0 || (this.double && d === this.double.by)) continue;
       const man = this.assign.get(d);
-      if (man && man.r.three >= DOUBLE.threeRating && isThree(man, g.dir)) continue;
+      // (com o garrafão totalmente fechado, até quem marca chutador sai para ajudar: o passe de volta fica livre)
+      if (man && man.r.three >= DOUBLE.threeRating && isThree(man, g.dir) && pack < 1) continue;
       const dd = Math.hypot(d.x - handler.x, d.y - handler.y);
       if (dd < bd) {
         bd = dd;
         best = d;
       }
     }
-    return bd < 90 ? best : null;
+    return bd < 90 + 40 * pack ? best : null;
   }
 
   dangerous(h) {
