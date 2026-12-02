@@ -13,7 +13,7 @@ import { sfx } from '../audio/sfx.js';
 import { drawPanel } from '../ui/widgets.js';
 import { ratingOf, teamLabel } from './dreamDraft.js';
 
-const MODES = ['classico', 'estilo', 'pontos', 'itens', 'dream', 'treinador'];
+const MODES = ['classico', 'estilo', 'pontos', 'itens', 'dream', 'treinador', 'tempo'];
 export const HIRE_MIN = 8;
 export const playerUnlocked = (p, key) => !!(p && (p.unlocked || []).includes(`pl:${key}`));
 const unlock = (p, key) => {

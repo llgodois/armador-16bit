@@ -108,6 +108,11 @@ export default class GameScene extends Phaser.Scene {
     this.survStyle = !!setup.survStyle;
     // Competitivo PONTOS (16-bit): cesta de 2 = 2, de 3 = 3, assistência = 1
     this.survPoints = !!setup.survPoints;
+    // Competitivo TEMPO (16-bit): 2 minutos, sem vidas; o relógio para nas faltas e a cada arremesso.
+    //   Pontos de verdade: sua cesta vale 2 ou 3; sua assistência vale a cesta que ela gerou.
+    this.survTime = !!(setup.survival && setup.survTime);
+    this.survClock = 120;
+    this.timePts = 0;
     // Competitivo DREAM TEAM (16-bit): contra o Dream Team 92 (cartas douradas)
     this.survDream = !!(setup.survival && setup.survDream);
     // Competitivo TREINADOR (16-bit): o técnico desenha a jogada de cada posse; só vale se executar
@@ -822,7 +827,16 @@ export default class GameScene extends Phaser.Scene {
     this.callPlay(c.index);
     this.coachCalling = false;
     const who = c.player === this.pg ? 'VOCE' : `${c.role} ${this.shortName(c.player)}`;
-    this.events.emit('toast', `TREINADOR: ${c.def.name.toUpperCase()} - CESTA: ${who} ${KIND_LABEL[c.kind]}${c.player === this.pg ? '' : ' (PASSE SEU)'}`, 0x6dff6d);
+    // quadro do técnico (~2,4 s antes da posse): a jogada desenhada e quem finaliza
+    this.events.emit('coachBoard', {
+      def: c.def,
+      role: c.role,
+      title: `POSSE ${this.survPoss + 1}   VIDAS ${this.lives}`,
+      line: `FINALIZA: ${who} ${KIND_LABEL[c.kind]}${c.player === this.pg ? '' : ' (PASSE SEU)'}`,
+      seconds: 2.4,
+    });
+    if (this.state === 'intro') this.stateT = Math.max(this.stateT, 2.4);
+    this.stealGraceUntil = this.time.now + 2400 + 2500;
     if (!this.coachTag) this.coachTag = new PixelText(this, 0, 0, 'FINALIZA', { color: 0x6dff6d, origin: 0.5, depth: 4001 });
   }
   // marca em cima de quem tem que finalizar
@@ -839,7 +853,7 @@ export default class GameScene extends Phaser.Scene {
       this.coachHits++;
       this.floatText(this.basket.x, this.basket.y - 60, 'JOGADA EXECUTADA! +1', 0x6dff6d);
     } else {
-      this.possPts = 0;
+      // fora da jogada: não conta, mas também não tira vida (a posse segue normal)
       this.floatText(this.basket.x, this.basket.y - 60, 'FORA DA JOGADA: NAO VALE', 0xff9a4d);
     }
   }
@@ -1464,7 +1478,8 @@ export default class GameScene extends Phaser.Scene {
       }
       this.updateClear(dt);
       this.checkStepOut();
-      if (this.survival) this.updateSurvival();
+      if (this.survTime) this.updateSurvClock(dt);
+      if (this.survival && this.state === 'live') this.updateSurvival();
       if (this.training && this.training.def) this.updateDefLesson(dt);
       if (this.practice) this.updatePractice(dt);
       this.updateLayups(dt);
@@ -1517,13 +1532,15 @@ export default class GameScene extends Phaser.Scene {
   updateSurvival() {
     if (this.survCoach) this.updateCoachTag();
     const score = this.survScore();
-    this.events.emit('contestHud', `VIDAS ${'O'.repeat(Math.max(0, this.lives))}${'-'.repeat(Math.max(0, 3 - this.lives))}   PONTOS ${score}   POSSE ${this.survPoss + 1}`);
+    if (this.survTime) this.events.emit('contestHud', `TEMPO ${this.clockStr()}   PONTOS ${score}   POSSE ${this.survPoss + 1}`);
+    else this.events.emit('contestHud', `VIDAS ${'O'.repeat(Math.max(0, this.lives))}${'-'.repeat(Math.max(0, 3 - this.lives))}   PONTOS ${score}   POSSE ${this.survPoss + 1}`);
     if (this.offSide !== 'away' || this.state !== 'live') return;
     this.survPoss++;
     const ok = this.possPts > 0;
     if (!this.possAssist) this.survStreakBreak('passador');
     this.possAssist = false;
     if (ok) this.survOk++;
+    else if (this.survTime) this.survStreakBreak('all');
     else {
       this.survStreakBreak('all');
       if (this.items.has('escudo') && !this.itemUsed.escudo) {
@@ -1548,6 +1565,27 @@ export default class GameScene extends Phaser.Scene {
       this.events.emit('toast', 'A defesa apertou!', 0xff9a4d);
     }
     this.newSurvivalPossession();
+  }
+
+  // TEMPO: o relógio de 2 min. Para com a bola no ar (arremesso) e fora do jogo vivo (faltas recomeçam a posse).
+  updateSurvClock(dt) {
+    const b = this.ball;
+    const air = this.pendingShot || b.state === 'shot' || b.state === 'drop';
+    if (this.offSide === 'home' && !air && this.survClock > 0) {
+      const before = Math.ceil(this.survClock);
+      this.survClock = Math.max(0, this.survClock - dt);
+      const now = Math.ceil(this.survClock);
+      if (now !== before && now <= 10 && now > 0) sfx.play('select');
+    }
+    // acabou o tempo: a bola que já está no ar ainda vale (estouro do cronômetro)
+    if (this.survClock <= 0 && !air) {
+      this.events.emit('toast', 'ACABOU O TEMPO!', 0xffe14d);
+      this.endSurvival();
+    }
+  }
+  clockStr() {
+    const t = Math.ceil(this.survClock || 0);
+    return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
   }
 
   // ---- (só no 64) Sobrevivência: 3 acertos SEGUIDOS do estilo do seu armador devolvem 1 vida (máx. 3)
@@ -1586,6 +1624,7 @@ export default class GameScene extends Phaser.Scene {
   survScore() {
     const st = this.stats;
     if (this.survCoach) return this.coachHits || 0;
+    if (this.survTime) return this.timePts || 0;
     if (this.survPoints) return 2 * st.fgm + st.tpm + st.ast;
     return st.fgm + st.ast + (this.survBonus || 0);
   }
@@ -1630,8 +1669,9 @@ export default class GameScene extends Phaser.Scene {
     this.ball.give(this.pg);
     this.itemsOnPossession();
     this.state = 'intro';
-    this.stateT = 0.9;
-    this.events.emit('banner', `POSSE ${this.survPoss + 1}`, `VIDAS: ${this.lives}`, this.lives > 1 ? 0xffe14d : 0xff7b6b, 0.9);
+    this.stateT = this.survCoach ? 2.4 : 0.9;
+    if (this.survTime) this.events.emit('banner', `POSSE ${this.survPoss + 1}`, `TEMPO ${this.clockStr()}  -  ${this.timePts} PONTOS`, 0xffe14d, 0.9);
+    else if (!this.survCoach) this.events.emit('banner', `POSSE ${this.survPoss + 1}`, `VIDAS: ${this.lives}`, this.lives > 1 ? 0xffe14d : 0xff7b6b, 0.9);
     if (this.v64 || this.survStyle) this.startStyleChallenge();
   }
 
@@ -1648,7 +1688,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.state === 'done') return;
     this.state = 'done';
     const st = this.stats;
-    const result = { score: this.survScore(), classic: this.survCoach ? this.coachHits || 0 : st.fgm + st.ast + (this.survBonus || 0), coach: !!this.survCoach, points: !!this.survPoints, fgm: st.fgm, ast: st.ast, tpm: st.tpm, inside: st.inside || 0, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, itemsMode: !!this.survItems, dream: !!this.survDream, items: [...this.items], pg: this.pg.info.name, team: this.homeTeam.id, sources: this.homeTeam.sources || null, lineup: this.survDream ? lineupOf(this.homeTeam) : null, teamName: this.homeTeam.name };
+    const result = { score: this.survScore(), classic: this.survCoach ? this.coachHits || 0 : this.survTime ? this.timePts || 0 : st.fgm + st.ast + (this.survBonus || 0), coach: !!this.survCoach, time: !!this.survTime, points: !!this.survPoints, fgm: st.fgm, ast: st.ast, tpm: st.tpm, inside: st.inside || 0, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, itemsMode: !!this.survItems, dream: !!this.survDream, items: [...this.items], pg: this.pg.info.name, team: this.homeTeam.id, sources: this.homeTeam.sources || null, lineup: this.survDream ? lineupOf(this.homeTeam) : null, teamName: this.homeTeam.name };
     this.events.emit('banner', 'FIM!', `${result.score} PONTOS`, 0xffe14d, 1.4);
     sfx.play('buzzer');
     this.time.delayedCall(1500, () => {
@@ -3358,6 +3398,7 @@ export default class GameScene extends Phaser.Scene {
         if (s.three) this.stats.tpm++;
         else if (!isFT && (s.alley || s.kind === 'layup' || s.kind === 'dunk' || s.kind === 'floater')) this.stats.inside = (this.stats.inside || 0) + 1;
         if (!isFT) this.survStreakHit(s.three ? 'chutador' : s.kind === 'layup' || s.kind === 'dunk' ? 'infiltrador' : null);
+        if (this.survTime && !isFT) this.timePts += pts;
       } else if (!isFT && this.assist && this.assist.player === s.shooter && this.time.now - this.assist.time < OFFENSE.assistWindow * 1000) {
         this.stats.ast++;
         this.possAssist = true;
@@ -3365,7 +3406,8 @@ export default class GameScene extends Phaser.Scene {
         this.gradeAdd(GRADE.assist);
         this.addHeat(this.pg, 0.6); // o maestro também pega fogo distribuindo
         this.badgeXP(0.5);
-        this.floatText(this.pg.x, this.pg.y - this.pg.headY - 8, 'ASSISTENCIA', 0x6fa0ff);
+        this.floatText(this.pg.x, this.pg.y - this.pg.headY - 8, this.survTime ? `ASSISTENCIA +${pts}` : 'ASSISTENCIA', 0x6fa0ff);
+        if (this.survTime) this.timePts += pts;
       }
       sfx.play('cheer');
     } else {

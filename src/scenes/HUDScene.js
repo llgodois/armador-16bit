@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { GAME, STAMINA, VIEW } from '../config.js';
+import { GAME, STAMINA, VIEW, THREE, PAINT, BASKET } from '../config.js';
+import { SLOTS, BASE_SLOTS, ROLES } from '../plays/index.js';
 import { teamHudColor } from '../data/teams.js';
 import { letterGrade } from '../data/reads.js';
 import PixelText from '../ui/PixelText.js';
@@ -33,7 +34,7 @@ export default class HUDScene extends Phaser.Scene {
     this.awayArrow = new PixelText(this, 8, 17, '>', { color: 0xffe14d });
     // (16-bit, Sobrevivência: no lugar do placar, os pontos de ranking vindos de cestas e de assistências)
     this.survSplit = gs.survival && !THEME.modern;
-    new PixelText(this, 15, 8, this.survSplit ? (gs.survCoach ? 'JOGADAS' : 'CESTAS') : gs.homeTeam.name, { color: this.survSplit ? 0x6dff6d : teamHudColor(gs.homeTeam) });
+    new PixelText(this, 15, 8, this.survSplit ? (gs.survCoach ? 'JOGADAS' : gs.survTime ? 'PONTOS' : 'CESTAS') : gs.homeTeam.name, { color: this.survSplit ? 0x6dff6d : teamHudColor(gs.homeTeam) });
     new PixelText(this, 15, 17, this.survSplit ? (gs.survCoach ? 'POSSES' : 'ASSISTENCIAS') : gs.awayTeam.name, { color: this.survSplit ? 0x6fa0ff : teamHudColor(gs.awayTeam) });
     this.homeScore = new PixelText(this, 103, 8, '0', { origin: [1, 0] });
     this.awayScore = new PixelText(this, 103, 17, '0', { origin: [1, 0] });
@@ -99,12 +100,94 @@ export default class HUDScene extends Phaser.Scene {
     gs.events.on('toast', this.onToast);
     gs.events.on('narrate', this.onNarrate);
     gs.events.on('contestHud', (t) => (this.contestText = t));
+    this.onCoachBoard = (b) => this.showCoachBoard(b);
+    gs.events.on('coachBoard', this.onCoachBoard);
     this.events.once('shutdown', () => {
+      gs.events.off('coachBoard', this.onCoachBoard);
       gs.events.off('banner', this.onBanner);
       gs.events.off('toast', this.onToast);
       gs.events.off('narrate', this.onNarrate);
     });
     this.input.keyboard.on('keydown-M', () => sfx.toggleMute());
+  }
+
+  // TREINADOR: quadro do técnico antes da posse (a jogada em mini quadra, o finalizador piscando)
+  showCoachBoard(b) {
+    this.hideCoachBoard();
+    const RC = { PG: 0xffe14d, SG: 0x6fa0ff, SF: 0x6dff6d, PF: 0xff9a4d, C: 0xff6bd5 };
+    const PW = 236;
+    const PH = 170;
+    const X = Math.round(VIEW.W / 2 - PW / 2);
+    const Y = 44;
+    const g = this.add.graphics().setDepth(900);
+    const objs = [g];
+    // prancheta
+    g.fillStyle(0x10101a, 0.92).fillRect(X, Y, PW, PH);
+    g.fillStyle(0x6dff6d, 1).fillRect(X, Y, PW, 1).fillRect(X, Y + PH - 1, PW, 1).fillRect(X, Y, 1, PH).fillRect(X + PW - 1, Y, 1, PH);
+    const T = (x, y, t, o = {}) => objs.push(new PixelText(this, x, y, t, { depth: 901, ...o }));
+    T(VIEW.W / 2, Y + 5, 'QUADRO DO TECNICO', { origin: [0.5, 0], color: 0x6dff6d });
+    T(VIEW.W / 2, Y + 15, `${b.def.name.toUpperCase()}   -   ${b.title}`.slice(0, 44), { origin: [0.5, 0], color: 0xd8d0ee });
+    // mini quadra (como no playbook)
+    const S = 0.6;
+    const X0 = Math.round(VIEW.W / 2 - (340 * S) / 2);
+    const Y0 = Y + 27;
+    const map = (p) => ({ x: X0 + (p.x - 70) * S, y: Y0 + (p.y - 36) * S * 0.85 });
+    const W = 340 * S;
+    const H = 226 * S * 0.85;
+    g.fillStyle(0x2a2a3a, 1).fillRect(X0, Y0, W, H);
+    g.lineStyle(1, 0xf3efe6, 0.8).strokeRect(X0 + 0.5, Y0 + 0.5, W - 1, H - 1);
+    const pa = map({ x: PAINT.left, y: PAINT.top });
+    const pb = map({ x: PAINT.right, y: PAINT.bottom });
+    g.lineStyle(1, 0xf3efe6, 0.8).strokeRect(pa.x, pa.y, pb.x - pa.x, pb.y - pa.y);
+    const arc = [];
+    for (let a = 0; a <= 180; a += 6) {
+      const r = (a * Math.PI) / 180;
+      arc.push(map({ x: BASKET.x + Math.cos(r) * THREE.rx, y: BASKET.y + Math.sin(r) * THREE.ry }));
+    }
+    g.strokePoints(arc);
+    const bk = map(BASKET);
+    g.fillStyle(0xe8551c, 1).fillCircle(bk.x, bk.y, 2);
+    const pos = {};
+    for (const r of ROLES) pos[r] = map(SLOTS[BASE_SLOTS[r]]);
+    pos.PG = map({ x: 296, y: 216 });
+    for (const r of ROLES) g.fillStyle(RC[r], 0.5).fillCircle(pos[r].x, pos[r].y, 1.5);
+    const resolve = (s) => (typeof s === 'string' ? SLOTS[s] : typeof s === 'function' ? s.preview : s);
+    for (const ph of b.def.phases) {
+      const screens = [].concat(ph.screen || []);
+      for (const [role, spot] of Object.entries(ph.spots || {})) {
+        const pt = resolve(spot);
+        if (!pt || !pos[role]) continue;
+        const to = map(pt);
+        const from = pos[role];
+        const fin = role === b.role;
+        g.lineStyle(fin ? 2 : 1, RC[role], fin ? 1 : 0.55).lineBetween(from.x, from.y, to.x, to.y);
+        g.fillStyle(RC[role], fin ? 1 : 0.7);
+        if (screens.includes(role)) g.fillRect(to.x - 2, to.y - 2, 5, 5);
+        else g.fillCircle(to.x, to.y, 1.5);
+        pos[role] = to;
+      }
+    }
+    for (const r of ROLES) {
+      const p = pos[r];
+      const fin = r === b.role;
+      T(Math.round(p.x + 3), Math.round(p.y - 9), r, { color: fin ? 0xffffff : RC[r] });
+    }
+    // o finalizador pisca no fim da jogada
+    const fp = pos[b.role] || pos.PG;
+    const ring = this.add.graphics().setDepth(902);
+    ring.lineStyle(1, 0xffffff, 1).strokeCircle(fp.x, fp.y, 5);
+    objs.push(ring);
+    this.tweens.add({ targets: ring, alpha: 0.15, duration: 220, yoyo: true, repeat: -1 });
+    T(VIEW.W / 2, Y + PH - 14, b.line.slice(0, 44), { origin: [0.5, 0], color: 0x6dff6d });
+    this.coachBoardObjs = objs;
+    this.coachBoardTimer = this.time.delayedCall(Math.round((b.seconds || 2.4) * 1000), () => this.hideCoachBoard());
+  }
+  hideCoachBoard() {
+    if (this.coachBoardTimer) this.coachBoardTimer.remove();
+    this.coachBoardTimer = null;
+    if (this.coachBoardObjs) this.tweens.killTweensOf(this.coachBoardObjs.filter((o) => o && o.scene));
+    for (const o of this.coachBoardObjs || []) if (o) o.destroy();
+    this.coachBoardObjs = null;
   }
 
   showBanner(title, sub, color = 0xffffff, seconds = 1.5) {
@@ -181,7 +264,7 @@ export default class HUDScene extends Phaser.Scene {
     if (!g || !g.offTeam) return;
     if (this.survSplit) {
       // (PONTOS: os pontos que vieram de cestas — 2 ou 3 cada)
-      this.homeScore.setText(String(g.survCoach ? g.coachHits || 0 : g.survPoints ? 2 * g.stats.fgm + g.stats.tpm : g.stats.fgm));
+      this.homeScore.setText(String(g.survCoach ? g.coachHits || 0 : g.survPoints ? 2 * g.stats.fgm + g.stats.tpm : g.survTime ? g.timePts || 0 : g.stats.fgm));
       this.awayScore.setText(String(g.survCoach ? g.survPoss || 0 : g.stats.ast));
       this.homeArrow.setVisible(false);
       this.awayArrow.setVisible(false);
@@ -238,6 +321,11 @@ export default class HUDScene extends Phaser.Scene {
           if (i < g.lives) lg.fillStyle(0x3ddc5a, 1).fillCircle(x, 12, 4).fillStyle(0xb6ffc4, 0.9).fillCircle(x - 1.2, 10.8, 1.3);
           else lg.lineStyle(1, 0x55657f, 1).strokeCircle(x, 12, 3.5);
         }
+      } else if (g.survTime) {
+        // TEMPO: o relógio de 2 min no lugar das vidas (pisca nos 10 s finais)
+        const t = Math.ceil(g.survClock);
+        this.gameClock.setText(`${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`);
+        this.gameClock.setColor(t <= 10 ? (Math.floor(time / 250) % 2 ? 0xff5a4d : 0xffffff) : 0xffe14d);
       } else {
         this.gameClock.setText(`VIDAS ${g.lives}`);
         this.gameClock.setColor(g.lives > 1 ? 0xffe14d : 0xff7b6b);

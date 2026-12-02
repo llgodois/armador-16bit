@@ -137,8 +137,8 @@ export async function submitScore(entry) {
 const STYLE_TAG = ' | ESTILO';
 export async function topScores(limit = 10, mode = null) {
   const f =
-    mode === 'estilo' ? '&pg=like.*%7C%20ESTILO' : mode === 'pontos' ? '&pg=like.*%7C%20PONTOS' : mode === 'itens' ? '&pg=like.*%7C%20ITENS' : mode === 'dream' ? '&pg=like.*%7C%20DREAM' : mode === 'treinador' ? '&pg=like.*%7C%20TREINADOR'
-      : mode === 'classico' ? '&pg=not.like.*%7C%20ESTILO&pg=not.like.*%7C%20PONTOS&pg=not.like.*%7C%20ITENS&pg=not.like.*%7C%20DREAM&pg=not.like.*%7C%20TREINADOR' : '';
+    mode === 'estilo' ? '&pg=like.*%7C%20ESTILO' : mode === 'pontos' ? '&pg=like.*%7C%20PONTOS' : mode === 'itens' ? '&pg=like.*%7C%20ITENS' : mode === 'dream' ? '&pg=like.*%7C%20DREAM' : mode === 'treinador' ? '&pg=like.*%7C%20TREINADOR' : mode === 'tempo' ? '&pg=like.*%7C%20TEMPO'
+      : mode === 'classico' ? '&pg=not.like.*%7C%20ESTILO&pg=not.like.*%7C%20PONTOS&pg=not.like.*%7C%20ITENS&pg=not.like.*%7C%20DREAM&pg=not.like.*%7C%20TREINADOR&pg=not.like.*%7C%20TEMPO' : '';
   if (isOnline()) {
     try {
       return await rest(`${T.scores}?select=name,score,baskets,assists,pg,created_at&order=score.desc,created_at.asc&limit=${limit}${f}`);
@@ -147,6 +147,6 @@ export async function topScores(limit = 10, mode = null) {
     }
   }
   const all = readLS(LOCAL_RANKING, []);
-  const tag = (r) => (String(r.pg || '').endsWith(STYLE_TAG) ? 'estilo' : String(r.pg || '').endsWith(' | PONTOS') ? 'pontos' : String(r.pg || '').endsWith(' | ITENS') ? 'itens' : String(r.pg || '').endsWith(' | DREAM') ? 'dream' : String(r.pg || '').endsWith(' | TREINADOR') ? 'treinador' : 'classico');
+  const tag = (r) => (String(r.pg || '').endsWith(STYLE_TAG) ? 'estilo' : String(r.pg || '').endsWith(' | PONTOS') ? 'pontos' : String(r.pg || '').endsWith(' | ITENS') ? 'itens' : String(r.pg || '').endsWith(' | DREAM') ? 'dream' : String(r.pg || '').endsWith(' | TREINADOR') ? 'treinador' : String(r.pg || '').endsWith(' | TEMPO') ? 'tempo' : 'classico');
   return (mode ? all.filter((r) => tag(r) === mode) : all).slice(0, limit);
 }

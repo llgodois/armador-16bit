@@ -77,6 +77,8 @@ export const MODE_REQ = {
   dream: { base: 10, step: 2, extraOriginal: 5, label: ' (DREAM)' },
   // treinador: cada ponto é uma jogada executada (bem mais difícil)
   treinador: { base: 10, step: 2, extraOriginal: 5, label: ' (TREINADOR)' },
+  // tempo: pontos de verdade em 2 minutos
+  tempo: { base: 30, step: 5, extraOriginal: 10, label: ' (TEMPO)' },
 };
 const req = (mode) => MODE_REQ[mode] || MODE_REQ.classico;
 const keyOf = (id, mode) => (!mode || mode === 'classico' ? id : `${mode}:${id}`);
