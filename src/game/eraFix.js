@@ -55,6 +55,10 @@ function synth2K(p, ovr) {
   };
 }
 
+let ovrFn = null;
+// overall de um jogador na posição (0 = armador), na escala da nota de tela (2K) dos elencos atuais
+export const posOverall = (p, i = 0) => (ovrFn ? ovrFn(p, i) : Math.round(top3(p)));
+
 export function applyEraFix() {
   if (applyEraFix.done) return;
   applyEraFix.done = true;
@@ -75,6 +79,7 @@ export function applyEraFix() {
     const spec = curOvr.m + ((top3(p) - curTop.m) * curOvr.sd) / curTop.sd - 4;
     return clamp(Math.max(byPos, spec));
   };
+  ovrFn = ovrOf;
   for (const teams of groups) {
     const ps = teams.flatMap((t) => [...t.players.map((p, i) => ((p.posIdx = i), p)), ...(Array.isArray(t.bench) ? t.bench.filter((b) => b.nick !== 'Reserva').map((p, i) => ((p.posIdx = i), p)) : [])]);
     if (!ps.length) continue;

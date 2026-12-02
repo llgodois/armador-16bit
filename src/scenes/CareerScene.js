@@ -9,6 +9,10 @@ import { generatePlayerTexture } from '../art/sprites.js';
 import { addPlayerArt } from '../ui/portrait.js';
 import {
   COLLEGE, ATTRS, loadCareer, saveCareer, clearCareer, newCareer, careerPG, startPro, nextYear, spendPoint, buildName,
+  careerOverall,
+  careerMVP,
+  careerCompUnlocked,
+  CAREER_COMP_OVR,
 } from '../data/career.js';
 import PixelText from '../ui/PixelText.js';
 import { drawPanel, makeMenu } from '../ui/widgets.js';
@@ -134,6 +138,10 @@ export default class CareerScene extends Phaser.Scene {
     this.T(x + 8, y + 132, 'INSIGNIAS:', { color: 0x6fa0ff });
     (bad.length ? bad : ['nenhuma ainda']).slice(0, 4).forEach((b, i) => this.T(x + 8, y + 142 + i * 10, b, { color: 0xd8d0ee }));
     if (c.awards.length) this.T(x + 8, y + 186, `PREMIOS: ${c.awards.length}`, { color: 0xffe14d });
+    // meta para jogar com ele no Competitivo: MVP de uma temporada + 85 de overall
+    const ov = careerOverall(c);
+    if (careerCompUnlocked(c)) this.T(x + 8, y + 196, `COMPETITIVO LIBERADO (OVR ${ov})`, { color: 0x6dff6d });
+    else this.T(x + 8, y + 196, `COMPETITIVO: OVR ${ov}/${CAREER_COMP_OVR} MVP ${careerMVP(c) ? 'OK' : 'NAO'}`, { color: 0x7a7290 });
   }
 
   pageHub(college) {

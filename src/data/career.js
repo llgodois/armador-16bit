@@ -6,6 +6,7 @@
 // =====================================================================
 import { TEAMS, registerTeams } from './teams.js';
 import { BUILDS } from './builds.js';
+import { posOverall } from '../game/eraFix.js';
 
 const KEYS = ['three', 'mid', 'fin', 'pass', 'spd', 'def', 'reb'];
 const P = (name, nick, cm, r) => ({ name, nick, cm, r: Object.fromEntries(KEYS.map((k, i) => [k, r[i]])) });
@@ -102,6 +103,20 @@ export function newCareer({ name, cm, skin, hair, build }) {
 export function careerPG(c) {
   const p = c.player;
   return { zone: p.zone || 0, badge: p.badge || 0, id: `car${p.skin}${p.hair}${p.cm}`, name: p.name, nick: p.nick, cm: p.cm, r: { ...p.r }, skin: p.skin, hair: p.hair, vis: p.vis, desc: 'Seu jogador', legend: true };
+}
+
+// ---- seu jogador no COMPETITIVO (16-bit): libera sendo MVP numa temporada e chegando a 85 de overall
+export const CAREER_COMP_OVR = 85;
+export const CAREER_COMP_CAP = 92; // no Competitivo nenhum atributo passa disso (ranking justo)
+export const careerOverall = (c) => (c && c.player ? posOverall(c.player, 0) : 0);
+export const careerMVP = (c) => !!(c && (c.awards || []).some((a) => String(a).startsWith('MVP')));
+export const careerCompUnlocked = (c) => careerMVP(c) && careerOverall(c) >= CAREER_COMP_OVR;
+export function careerCompPG(c) {
+  const info = careerPG(c);
+  info.r = Object.fromEntries(Object.entries(info.r).map(([k, v]) => [k, Math.min(CAREER_COMP_CAP, v)]));
+  info.vis = Math.min(CAREER_COMP_CAP, info.vis || 60);
+  info.desc = 'Seu jogador da carreira';
+  return info;
 }
 
 export const proTeams = () => TEAMS.filter((t) => !t.era && !t.college);

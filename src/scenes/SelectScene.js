@@ -14,6 +14,7 @@ import { createChampionship } from '../data/championship.js';
 import { isUnlocked, unlockOf, isTeamUnlocked, historicRequirement, teamBest, lockText, dreamProgress } from '../data/unlocks.js';
 import { DREAM_TEAM, DREAM_ID } from '../data/dreamteam.js';
 import { THEME } from '../ui/theme.js';
+import { loadCareer, careerCompUnlocked, careerCompPG, careerOverall, careerMVP, CAREER_COMP_OVR } from '../data/career.js';
 import { HANDLERS, challengeTeam, handlerUnlocked, handlerBest, STAT_LABEL } from '../game/handlers.js';
 import { draftEnter, draftNav, draftNext, drawDraft, draftTex, ratingOf } from '../game/dreamDraft.js';
 import { historicsOf, verIndex, seasonOf } from '../game/eras.js';
@@ -78,8 +79,12 @@ export default class SelectScene extends Phaser.Scene {
   // etapa do armador: todos os escolhíveis (o do time, condutores, lendas), em 2 abas: LIBERADOS / BLOQUEADOS
   pgEntries() {
     const hs = this.pgHandlers();
+    // seu jogador da carreira (só no Competitivo 16-bit, fora do Dream)
+    if (this.careerC === undefined) this.careerC = this.survival && !THEME.modern && !this.survDream ? loadCareer() : null;
+    const cr = this.careerC && this.careerC.player ? this.careerC : null;
     return [
       { kind: 't', lock: false },
+      ...(cr ? [{ kind: 'c', lock: !careerCompUnlocked(cr) }] : []),
       ...hs.map((e) => ({ kind: 'h', e, lock: this.handlerLocked(e) })),
       ...LEGENDS.map((l, i) => ({ kind: 'l', li: i + 1, lock: this.legendLocked(i + 1) })),
     ];
@@ -88,6 +93,7 @@ export default class SelectScene extends Phaser.Scene {
     return this.pgEntries().filter((x) => x.lock === (tab === 1));
   }
   pgApply(x) {
+    this.sel.career = !!(x && x.kind === 'c');
     this.sel.handler = x && x.kind === 'h' ? x.e.p.name : null;
     this.sel.legend = x && x.kind === 'l' ? x.li : 0;
   }
@@ -99,6 +105,7 @@ export default class SelectScene extends Phaser.Scene {
 
   create() {
     this.cameras.main.setBackgroundColor('#0b0b14');
+    this.careerC = undefined; // (relido a cada abertura: a carreira pode ter mudado)
     const prev = this.registry.get('setup') || { home: 'ondas', away: 'astros', build: 'chutador' };
     this.sel = {
       home: this.frIndex(prev.home),
@@ -188,6 +195,10 @@ export default class SelectScene extends Phaser.Scene {
   star() {
     const legend = this.sel.legend ? LEGENDS[this.sel.legend - 1] : null;
     const home = this.team('home');
+    if (this.sel.career && this.careerC) {
+      const ci = careerCompPG(this.careerC);
+      return { info: ci, tex: legendTexKey(this, ci, home) };
+    }
     const hd = !legend && this.selHandler();
     if (hd) return { info: hd.p, tex: legendTexKey(this, { ...hd.p, id: `bh_${hd.p.name}` }, home) };
     return { info: legend || home.players[0], tex: legend ? legendTexKey(this, legend, home) : (home.draft && draftTex(this, home, 0)) || playerTexKey(home.id, 0) };
@@ -205,7 +216,7 @@ export default class SelectScene extends Phaser.Scene {
     } else if (s === 'pg') {
       if (this.sel.handler && !this.selHandler()) this.sel.handler = null;
       const all = this.pgEntries();
-      const isCur = (x) => (x.kind === 'h' ? x.e.p.name === this.sel.handler : x.kind === 'l' ? x.li === this.sel.legend && !this.sel.handler : !this.sel.handler && !this.sel.legend);
+      const isCur = (x) => (x.kind === 'c' ? !!this.sel.career : this.sel.career ? false : x.kind === 'h' ? x.e.p.name === this.sel.handler : x.kind === 'l' ? x.li === this.sel.legend && !this.sel.handler : !this.sel.handler && !this.sel.legend);
       const now = all.find(isCur) || all[0];
       const tab = now.lock ? 1 : 0;
       this.cur = { tab, idx: Math.max(0, this.pgVisible(tab).indexOf(now)) };
@@ -302,6 +313,11 @@ export default class SelectScene extends Phaser.Scene {
       this.flash = 'ESCOLHA UM ADVERSARIO DIFERENTE DO SEU TIME';
       return this.refresh();
     }
+    if (s === 'pg' && this.sel.career && this.careerC && !careerCompUnlocked(this.careerC)) {
+      this.flash = `BLOQUEADO: SEJA MVP NA CARREIRA E CHEGUE A ${CAREER_COMP_OVR} DE OVERALL`;
+      sfx.play('buzzer');
+      return this.refresh();
+    }
     if (s === 'pg' && this.selHandler() && this.handlerLocked(this.selHandler())) {
       const e = this.selHandler();
       this.flash = `BLOQUEADO: ${e.h.req} ${STAT_LABEL[e.h.stat]} NUMA PARTIDA COM O ${e.h.label.toUpperCase()}`;
@@ -358,7 +374,12 @@ export default class SelectScene extends Phaser.Scene {
       items: this.survival && this.survItems ? this.items : [],
     };
     // (16-bit) condutor escolhido: entra como o seu armador, vestindo o uniforme do seu time
-    const hd = !this.sel.legend && this.selHandler();
+    // seu jogador da carreira (atributos limitados a 92 no Competitivo)
+    if (this.sel.career && this.careerC && !setup.roster) {
+      setup.customPG = careerCompPG(this.careerC);
+      setup.legend = null;
+    }
+    const hd = !this.sel.career && !this.sel.legend && this.selHandler();
     if (hd && !setup.roster) {
       setup.customPG = { ...hd.p, id: `bh_${hd.p.name}` };
       setup.handler = hd.p.name;
@@ -508,7 +529,7 @@ export default class SelectScene extends Phaser.Scene {
       if (on) g.fillStyle(t ? 0xff7b6b : 0x6dff6d, 0.22).fillRect(x - 2, 38, 92, 11);
       this.T(x, 40, `${name} ${n}`, { color: on ? (t ? 0xff7b6b : 0x6dff6d) : 0x5a5270 });
     });
-    const labelOf = (x) => (x.kind === 't' ? `DO TIME: ${home.players[0].name}` : x.kind === 'h' ? x.e.p.name : `${String(x.li).padStart(2, ' ')} ${LEGENDS[x.li - 1].name}`);
+    const labelOf = (x) => (x.kind === 'c' ? `${this.careerC.player.name} (CARREIRA)` : x.kind === 't' ? `DO TIME: ${home.players[0].name}` : x.kind === 'h' ? x.e.p.name : `${String(x.li).padStart(2, ' ')} ${LEGENDS[x.li - 1].name}`);
     const ROWS = 16;
     const start = Math.max(0, Math.min(vis.length - ROWS, c.idx - 8));
     if (!vis.length) this.T(108, 120, c.tab ? 'NADA BLOQUEADO!' : 'NADA LIBERADO', { origin: [0.5, 0], color: 0x7a7290 });
@@ -518,13 +539,18 @@ export default class SelectScene extends Phaser.Scene {
       const on = i === c.idx;
       const y = 54 + k * 12;
       if (on) g.fillStyle(0xffe14d, 0.22).fillRect(12, y - 2, 192, 11);
-      this.T(16, y, `${x.lock ? '[X] ' : ''}${labelOf(x)}`.slice(0, 31), { color: on ? (x.lock ? 0xff7b6b : 0xffe14d) : x.lock ? 0x8a7a90 : x.kind === 't' ? 0x6fa0ff : x.kind === 'h' ? 0xffd23a : 0xd8d0ee });
+      this.T(16, y, `${x.lock ? '[X] ' : ''}${labelOf(x)}`.slice(0, 31), { color: on ? (x.lock ? 0xff7b6b : 0xffe14d) : x.lock ? 0x8a7a90 : x.kind === 't' ? 0x6fa0ff : x.kind === 'c' ? 0x3ad6ff : x.kind === 'h' ? 0xffd23a : 0xd8d0ee });
     }
     const cx = vis[c.idx] || { kind: 't' };
     const { info, tex } = this.star();
     drawPanel(g, 216, 34, 256, 214, teamHudColor(home));
     const hsel = cx.kind === 'h' ? cx.e : null;
-    this.T(224, 40, hsel ? `CONDUTOR NO ${home.name.toUpperCase()} (VIRA O SEU ARMADOR)` : cx.kind === 'l' ? `LENDA ${cx.li}/${LEGENDS.length}  NO ${home.name.toUpperCase()}` : `ARMADOR DO ${home.name.toUpperCase()}`, { color: 0x7a7290 });
+    if (cx.kind === 'c' && cx.lock) {
+      const ccr = this.careerC;
+      this.T(344, 226, `DESAFIO: SER MVP NA CARREIRA E TER ${CAREER_COMP_OVR}`, { origin: [0.5, 0], color: 0xff7b6b });
+      this.T(344, 236, `MVP: ${careerMVP(ccr) ? 'OK' : 'AINDA NAO'}  -  OVERALL HOJE: ${careerOverall(ccr)}`, { origin: [0.5, 0], color: 0xffd23a });
+    }
+    this.T(224, 40, cx.kind === 'c' ? `SEU JOGADOR DA CARREIRA NO ${home.name.toUpperCase()}` : hsel ? `CONDUTOR NO ${home.name.toUpperCase()} (VIRA O SEU ARMADOR)` : cx.kind === 'l' ? `LENDA ${cx.li}/${LEGENDS.length}  NO ${home.name.toUpperCase()}` : `ARMADOR DO ${home.name.toUpperCase()}`, { color: 0x7a7290 });
     // condutor bloqueado: o desafio e o seu melhor até agora (neste modo)
     if (hsel && this.handlerLocked(hsel)) {
       const best = handlerBest(this.registry.get('profile'), hsel.p.name, this.unlockMode);
