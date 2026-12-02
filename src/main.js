@@ -16,6 +16,7 @@ import GameOverScene from './scenes/GameOverScene.js';
 import LoginScene from './scenes/LoginScene.js';
 import CompetitiveScene from './scenes/CompetitiveScene.js';
 import { installPadBridge64, installErrorBox } from './v3d/padBridge64.js';
+import { installNews } from './ui/news16.js';
 import { installLoginPad } from './v3d/loginpad64.js';
 import { installGamepadFix, installHudFix } from './game/robust.js';
 import { installRoster64 } from './v3d/teams64.js';
@@ -65,6 +66,7 @@ window.addEventListener('resize', () => game.scale.setZoom(integerZoom()));
 installPadBridge64(game);
 installLoginPad(game); // o controle navega nos campos e botões do login
 installErrorBox(); // erro aparece na tela em vez de só travar
+installNews(game); // ícone de novidades (bolinhas de basquete enquanto não lidas)
 // segurança: os campos de texto do login só existem na tela de login
 game.events.on('step', () => {
   const ov = document.getElementById('login-ov');
