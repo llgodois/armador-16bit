@@ -11,7 +11,10 @@ import { pageShop, pageItems } from '../game/shopPages.js';
 
 // Sobrevivência TREINADOR: liga/desliga o modo no menu e no ranking
 export const COACH_ON = false;
-import { checkHandlers } from '../game/handlers.js';
+import { checkHandlers, HANDLERS, challengeTeam, handlerUnlocked, handlerBest, STAT_LABEL } from '../game/handlers.js';
+import { legendTexKey } from '../art/sprites.js';
+import { posOverall } from '../game/eraFix.js';
+import { loadCareer, careerOverall, careerMVP, careerCompUnlocked, CAREER_COMP_OVR, CAREER_COMP_CAP } from '../data/career.js';
 import { pageHire, rollOffers, HIRE_MIN, lastName, lineupShort } from '../game/dreamHire.js';
 
 // =====================================================================
@@ -103,7 +106,7 @@ export default class CompetitiveScene extends Phaser.Scene {
       { label: 'TREINADOR', color: 0x6dff6d, lines: ['O TECNICO DESENHA A JOGADA DE CADA POSSE NO QUADRO', 'SO VALE O PONTO SE VOCE EXECUTAR DO JEITO DESENHADO', 'CESTA FORA DA JOGADA NAO VALE, MAS NAO TIRA VIDA'] },
       { label: 'DREAM TEAM', color: 0xffd23a, lines: ['CONTRA O DREAM TEAM 92: CARTAS DOURADAS', 'JORDAN, MAGIC, BIRD, MALONE, EWING...', 'ESCOLHA SEU TIME  -  RANKING E TIMES PROPRIOS'] },
       { label: 'RANKING', color: 0x6fa0ff, lines: ['OS MELHORES DE CADA MODO', 'CLASSICO, ESTILO, PONTOS, TEMPO, COM ITENS E DREAM'] },
-      { label: 'LENDAS', color: 0xff6bd5, lines: ['CUMPRA DESAFIOS PARA LIBERAR LENDAS', 'E JOGUE COM ELAS NO SEU TIME'] },
+      { label: 'LENDAS', color: 0xff6bd5, lines: ['LENDAS, CONDUTORES (JORDAN, LEBRON, JOKIC...)', 'E O SEU JOGADOR DA CARREIRA', 'O QUE FALTA PARA LIBERAR CADA UM'] },
       { label: 'LOJA', color: 0x3ad6ff, lines: ['SKINS: TENIS, MUNHEQUEIRA, BOLA, QUADRA, UNIFORME', 'VALEM EM TODOS OS MODOS', 'ITENS: PARA USAR NO MODO COM ITENS'] },
       { label: 'VOLTAR', color: 0xb8b0d0, lines: ['VOLTA PARA A TELA INICIAL'] },
     ];
@@ -250,7 +253,178 @@ export default class CompetitiveScene extends Phaser.Scene {
     this.T(W / 2, VIEW.H - 22, 'ESQ/DIR: OUTRO MODO     ENTER/ESC: VOLTAR', { origin: [0.5, 0], color: 0x7a7290 });
   }
 
+  // LENDAS (16-bit): 3 abas — LENDAS (compra/desafio), CONDUTORES (desafio numa partida, por modo)
+  // e SEU JOGADOR (da carreira). ESQ/DIR troca a aba, CIMA/BAIXO escolhe, o boneco aparece ao lado.
   pageLegends() {
+    if (THEME.modern) return this.pageLegendsOld();
+    this.header('LENDAS', 0xff9a4d);
+    const p = this.profile;
+    const NEUTRAL = { id: 'vitrine', colors: { jersey: '#f2f2f2', dark: '#c9c9c9', trim: '#ff9a4d', shorts: '#e6e6e6', shoes: '#ffffff' } };
+    const MODES = ['classico', 'estilo', 'pontos', 'tempo', 'itens', ...(COACH_ON ? ['treinador'] : [])];
+    const MNAME = { classico: 'CLASSICO', estilo: 'ESTILO', pontos: 'PONTOS', tempo: 'TEMPO', itens: 'ITENS', treinador: 'TREINADOR' };
+    const hs = HANDLERS.map((h) => {
+      const t = challengeTeam(h);
+      const pl = t && [...t.players, ...(Array.isArray(t.bench) ? t.bench : [])].find((x) => x.name === h.name);
+      return pl ? { h, p: pl, t } : null;
+    }).filter(Boolean);
+    const career = loadCareer();
+    const legOpen = (l) => isUnlocked(p, l.id);
+    const hModes = (e) => MODES.filter((m) => handlerUnlocked(p, e.h.name, m));
+    const TABS = [
+      { name: 'LENDAS', color: 0xff9a4d, list: LEGENDS, done: LEGENDS.filter(legOpen).length },
+      { name: 'CONDUTORES', color: 0xffd23a, list: hs, done: hs.filter((e) => hModes(e).length).length },
+      { name: 'SEU JOGADOR', color: 0x3ad6ff, list: career && career.player ? [career] : [], done: career && careerCompUnlocked(career) ? 1 : 0 },
+    ];
+    let tab = this.legTab || 0;
+    let idx = 0;
+    const gd = this.add.graphics();
+    let objs = [];
+    let spr = null;
+    const T = (x, y, t, o = {}) => {
+      const o2 = this.T(x, y, t, o);
+      objs.push(o2);
+      return o2;
+    };
+    let msg = '';
+    let msgColor = 0xffffff;
+    const ROWS = 14;
+    const draw = () => {
+      objs.forEach((o) => o.destroy());
+      objs = [];
+      gd.clear();
+      if (spr) spr.destroy();
+      spr = null;
+      // abas
+      let tx = 16;
+      TABS.forEach((tb, i) => {
+        const label = `${tb.name} ${tb.done}/${tb.list.length}`;
+        const w = label.length * 6 + 12;
+        if (i === tab) gd.fillStyle(tb.color, 0.22).fillRect(tx, 33, w, 11).fillStyle(tb.color, 1).fillRect(tx, 43, w, 1);
+        T(tx + 6, 35, label, { color: i === tab ? tb.color : 0x5a5470 });
+        tx += w + 6;
+      });
+      const tb = TABS[tab];
+      const list = tb.list;
+      drawPanel(gd, 12, 48, 206, 190, tb.color);
+      drawPanel(gd, 224, 48, 244, 190, tb.color);
+      if (!list.length) {
+        T(115, 120, 'NENHUM', { origin: [0.5, 0], color: 0x7a7290 });
+        T(346, 100, 'VOCE AINDA NAO TEM', { origin: [0.5, 0], color: 0xd8d0ee });
+        T(346, 112, 'UM JOGADOR NA CARREIRA', { origin: [0.5, 0], color: 0xd8d0ee });
+        T(346, 132, 'CRIE O SEU NO MODO CARREIRA', { origin: [0.5, 0], color: 0x3ad6ff });
+        T(346, 144, `SEJA MVP E CHEGUE A ${CAREER_COMP_OVR} DE OVERALL`, { origin: [0.5, 0], color: 0x7a7290 });
+        T(346, 156, 'PARA JOGAR COM ELE AQUI', { origin: [0.5, 0], color: 0x7a7290 });
+        return;
+      }
+      idx = Math.max(0, Math.min(idx, list.length - 1));
+      // lista
+      const start = Math.max(0, Math.min(list.length - ROWS, idx - 7));
+      for (let k = 0; k < ROWS && start + k < list.length; k++) {
+        const i = start + k;
+        const it = list[i];
+        const y = 54 + k * 13;
+        const on = i === idx;
+        const name = tab === 0 ? it.name : tab === 1 ? it.h.name : it.player.name;
+        const open = tab === 0 ? legOpen(it) : tab === 1 ? hModes(it).length > 0 : careerCompUnlocked(it);
+        if (on) gd.fillStyle(0xffe14d, 0.2).fillRect(16, y - 2, 198, 11);
+        T(20, y, `${open ? '' : '[X] '}${name}`.slice(0, 32), { color: on ? 0xffe14d : open ? 0x6dff6d : 0x9a92b0 });
+      }
+      if (list.length > ROWS) T(212, 226, `${idx + 1}/${list.length}`, { origin: [1, 0], color: 0x5a5470 });
+      // detalhe
+      const it = list[idx];
+      const info = tab === 0 ? it : tab === 1 ? it.p : { ...it.player, id: `car${it.player.skin}${it.player.hair}${it.player.cm}` };
+      const team = tab === 1 ? it.t : NEUTRAL;
+      spr = this.add.sprite(258, 140, legendTexKey(this, { ...info, id: tab === 1 ? `bh_${it.h.name}` : info.id }, team), 0).setOrigin(0.5, 1).setScale(3);
+      const ovr = tab === 2 ? careerOverall(it) : posOverall(info, 0);
+      T(296, 56, info.name.toUpperCase().slice(0, 28), { color: 0xffffff });
+      T(296, 66, `${(info.nick || '').toUpperCase()}  ${(info.cm / 100).toFixed(2).replace('.', ',')}M`.slice(0, 28), { color: 0xffe14d });
+      T(296, 76, `OVERALL ${ovr}${tab === 1 ? '  (' + it.h.label.toUpperCase() + ')' : ''}`.slice(0, 28), { color: 0x6fa0ff });
+      if (info.desc && tab === 0) {
+        const words = info.desc.toUpperCase().split(' ');
+        const lines = [''];
+        for (const w of words) {
+          if ((lines[lines.length - 1] + ' ' + w).trim().length > 27) lines.push(w);
+          else lines[lines.length - 1] = (lines[lines.length - 1] + ' ' + w).trim();
+        }
+        lines.slice(0, 3).forEach((l, k) => T(296, 90 + k * 10, l, { color: 0xd8d0ee }));
+      }
+      const Y = 150;
+      if (tab === 0) {
+        const u = unlockOf(it.id);
+        const open = legOpen(it);
+        T(232, Y, open ? (FREE_LEGENDS.includes(it.id) ? 'LIVRE PARA TODOS' : 'LIBERADO!') : 'BLOQUEADO', { color: open ? 0x6dff6d : 0xff7b6b });
+        if (u && !open) {
+          T(232, Y + 14, 'DESAFIO:', { color: 0x7a7290 });
+          T(232, Y + 24, u.desc.slice(0, 38), { color: 0xd8d0ee });
+          if (u.desc.length > 38) T(232, Y + 34, u.desc.slice(38, 76), { color: 0xd8d0ee });
+          T(232, Y + 50, `OU ${u.price} MOEDAS  -  ENTER COMPRA`, { color: 0xffe14d });
+        }
+        T(232, Y + 66, 'VALE EM TODOS OS MODOS DO COMPETITIVO', { color: 0x5a5470 });
+      } else if (tab === 1) {
+        T(232, Y - 6, `DESAFIO: ${it.h.req} ${STAT_LABEL[it.h.stat]}`, { color: 0xff9a4d });
+        T(232, Y + 4, `NUMA PARTIDA COM O ${it.h.label.toUpperCase()}`, { color: 0xff9a4d });
+        T(232, Y + 16, 'LIBERA SO NO MODO EM QUE VOCE CUMPRIR:', { color: 0x7a7290 });
+        MODES.forEach((m, k) => {
+          const x = 232 + (k % 2) * 118;
+          const y = Y + 28 + Math.floor(k / 2) * 11;
+          const ok = handlerUnlocked(p, it.h.name, m);
+          T(x, y, `${MNAME[m]}`, { color: ok ? 0x6dff6d : 0xb8b0d0 });
+          T(x + 108, y, ok ? 'OK' : `${handlerBest(p, it.h.name, m)}/${it.h.req}`, { origin: [1, 0], color: ok ? 0x6dff6d : 0x7a7290 });
+        });
+      } else {
+        const ok = careerCompUnlocked(it);
+        T(232, Y, ok ? 'LIBERADO NO COMPETITIVO!' : 'BLOQUEADO', { color: ok ? 0x6dff6d : 0xff7b6b });
+        T(232, Y + 14, `MVP NUMA TEMPORADA: ${careerMVP(it) ? 'OK' : 'AINDA NAO'}`, { color: careerMVP(it) ? 0x6dff6d : 0xd8d0ee });
+        T(232, Y + 24, `OVERALL: ${careerOverall(it)}/${CAREER_COMP_OVR}`, { color: careerOverall(it) >= CAREER_COMP_OVR ? 0x6dff6d : 0xd8d0ee });
+        T(232, Y + 40, `NO COMPETITIVO OS ATRIBUTOS VAO ATE ${CAREER_COMP_CAP}`, { color: 0x7a7290 });
+        T(232, Y + 50, 'A CARREIRA FICA SALVA SO NESTE PC', { color: 0x5a5470 });
+      }
+      if (msg) T(346, 228, msg, { origin: [0.5, 0], color: msgColor });
+    };
+    this.T(16, VIEW.H - 24, 'ESQ/DIR ABA   CIMA/BAIXO ESCOLHE   ENTER COMPRA LENDA   ESC VOLTA', { color: 0x7a7290 });
+    this.onNav = (dy, dx) => {
+      msg = '';
+      if (dx) {
+        tab = (tab + dx + TABS.length) % TABS.length;
+        this.legTab = tab;
+        idx = 0;
+      } else if (dy) {
+        const n = TABS[tab].list.length;
+        if (n) idx = (idx + dy + n) % n;
+      } else return;
+      sfx.play('select');
+      draw();
+    };
+    this.onEnter = async () => {
+      if (tab !== 0) return;
+      const l = LEGENDS[idx];
+      const u = unlockOf(l.id);
+      if (!u || legOpen(l)) return;
+      if (!p) {
+        msg = 'ENTRE NUMA CONTA PARA COMPRAR';
+        msgColor = 0xff9a4d;
+        return draw();
+      }
+      if (p.coins < u.price) {
+        sfx.play('buzzer');
+        msg = `FALTAM ${u.price - p.coins} MOEDAS`;
+        msgColor = 0xff7b6b;
+        return draw();
+      }
+      p.coins -= u.price;
+      p.unlocked = [...(p.unlocked || []), l.id];
+      sfx.play('play');
+      msg = `${l.name.toUpperCase()} LIBERADO!`;
+      msgColor = 0x6dff6d;
+      TABS[0].done = LEGENDS.filter(legOpen).length;
+      await saveProfile(p);
+      draw();
+    };
+    draw();
+  }
+
+  // (64) tela antiga de lendas
+  pageLegendsOld() {
     const W = VIEW.W;
     this.header('LENDAS', 0xff9a4d);
     const p = this.profile;
