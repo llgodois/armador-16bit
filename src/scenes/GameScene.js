@@ -3016,8 +3016,16 @@ export default class GameScene extends Phaser.Scene {
 
   shoot(shooter, q, label = null, color = 0xffffff, green = false) {
     let chance = this.shotChance(shooter, q);
-    // (16-bit) companheiro LIVRE (ninguém a menos de 30 px): +25% — livre e errando 6 de 10 frustrava
-    if (!this.v64 && shooter.team === 'home' && shooter !== this.user && this.nearestDefenderDist(shooter) >= SHOT.contestOpenDist) chance = Math.min(SHOT.maxChance, chance * 1.25);
+    // (16-bit) companheiro LIVRE (ninguém a menos de 30 px). Marcado: nada muda.
+    //  - bola de 3 (até um passo atrás da linha): chance fixa pela nota de 3 —
+    //    95+ = 100% · 90-94 = 90% · 85-89 = 65% · 80-84 = 52% · abaixo de 80 cai até 30% (nota 60) e 25% (menos)
+    //  - meia distância: +25%
+    if (!this.v64 && shooter.team === 'home' && shooter !== this.user && this.nearestDefenderDist(shooter) >= SHOT.contestOpenDist) {
+      const t3 = shooter.info && shooter.info.r ? shooter.info.r.three : 70;
+      if (isThree(shooter, this.dir) && distToBasket(shooter, this.dir) <= SHOT.greenMaxDist) {
+        chance = t3 >= 95 ? 1 : t3 >= 90 ? 0.9 : t3 >= 85 ? 0.65 : t3 >= 80 ? 0.52 : t3 >= 60 ? 0.3 + ((t3 - 60) / 19) * 0.16 : 0.25;
+      } else chance = Math.min(SHOT.maxChance, chance * 1.25);
+    }
     const three = isThree(shooter, this.dir);
     if (shooter.team === 'home') {
       chance *= this.repMult(shooter, three ? 'three' : 'mid');
