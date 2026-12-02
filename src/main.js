@@ -21,6 +21,7 @@ import { installGamepadFix, installHudFix } from './game/robust.js';
 import { installRoster64 } from './v3d/teams64.js';
 import { installEraSelect } from './game/eras.js';
 import { applyEraFix } from './game/eraFix.js';
+import { installExtraEras16 } from './data/extraEras16.js';
 import './data/dreamteam.js'; // Dream Team 92 (Sobrevivência DREAM TEAM)
 
 // correções e elencos compartilhados com o 64 (antes de criar o jogo)
@@ -28,6 +29,7 @@ installGamepadFix();
 installHudFix(HUDScene);
 installRoster64(); // elencos 2026-27, atributos do 2K27 e históricos a mais
 installEraSelect(SelectScene); // várias épocas por franquia na escolha do time
+installExtraEras16(); // times reais de armadores e condutores que faltavam (só no 16-bit)
 applyEraFix(); // históricos na mesma escala de notas dos elencos 2026-27 (só no 16-bit)
 
 // Maior zoom INTEIRO que cabe na janela: pixels sempre nítidos (1px = NxN).

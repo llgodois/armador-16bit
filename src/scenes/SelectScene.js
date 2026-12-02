@@ -13,6 +13,8 @@ import { BADGES, badgesOf } from '../data/badges.js';
 import { createChampionship } from '../data/championship.js';
 import { isUnlocked, unlockOf, isTeamUnlocked, historicRequirement, teamBest, lockText, dreamProgress } from '../data/unlocks.js';
 import { DREAM_TEAM, DREAM_ID } from '../data/dreamteam.js';
+import { THEME } from '../ui/theme.js';
+import { HANDLERS, challengeTeam, handlerUnlocked, handlerBest, STAT_LABEL } from '../game/handlers.js';
 import { draftEnter, draftNav, draftNext, drawDraft, draftTex, ratingOf } from '../game/dreamDraft.js';
 import { historicsOf, verIndex, seasonOf } from '../game/eras.js';
 
@@ -50,6 +52,26 @@ export default class SelectScene extends Phaser.Scene {
     this.unlockMode = this.survStyle ? 'estilo' : this.survPoints ? 'pontos' : this.survItems ? 'itens' : this.survDream ? 'dream' : this.survCoach ? 'treinador' : 'classico';
     // fora do Arcade, lendas bloqueadas precisam ser desbloqueadas (desafio ou moedas)
     this.locks = this.champMode || this.street || this.survival;
+  }
+
+  // (16-bit) condutores (Jordan, LeBron, Jokić...): viram o SEU armador em qualquer time, como as lendas.
+  // Ficam na lista com cadeado até você cumprir o desafio (numa partida, com o time dele, neste modo).
+  pgHandlers() {
+    if (THEME.modern || this.survDream) return [];
+    if (!this.handlerList) {
+      this.handlerList = HANDLERS.map((h) => {
+        const t = challengeTeam(h);
+        const p = t && [...t.players, ...(Array.isArray(t.bench) ? t.bench : [])].find((x) => x.name === h.name);
+        return p ? { h, p } : null;
+      }).filter(Boolean);
+    }
+    return this.handlerList;
+  }
+  handlerLocked(e) {
+    return !!(this.locks && !handlerUnlocked(this.registry.get('profile'), e.p.name, this.unlockMode));
+  }
+  selHandler() {
+    return this.sel.handler ? this.pgHandlers().find((e) => e.p.name === this.sel.handler) || null : null;
   }
 
   legendLocked(i) {
@@ -148,6 +170,8 @@ export default class SelectScene extends Phaser.Scene {
   star() {
     const legend = this.sel.legend ? LEGENDS[this.sel.legend - 1] : null;
     const home = this.team('home');
+    const hd = !legend && this.selHandler();
+    if (hd) return { info: hd.p, tex: legendTexKey(this, { ...hd.p, id: `bh_${hd.p.name}` }, home) };
     return { info: legend || home.players[0], tex: legend ? legendTexKey(this, legend, home) : (home.draft && draftTex(this, home, 0)) || playerTexKey(home.id, 0) };
   }
 
@@ -160,7 +184,12 @@ export default class SelectScene extends Phaser.Scene {
       const list = this.confList(fr.conf);
       this.cur = { focus: 'grid', conf: fr.conf, idx: Math.max(0, list.indexOf(fr)), ver: this.sel[s + 'H'] ? 1 : 0 };
       if (this.sel[s + 'D']) Object.assign(this.cur, { conf: 'D', idx: 0, ver: 0 });
-    } else if (s === 'pg') this.cur = { idx: this.sel.legend };
+    } else if (s === 'pg') {
+      const hs = this.pgHandlers();
+      const hi = this.sel.handler ? hs.findIndex((e) => e.p.name === this.sel.handler) : -1;
+      if (hi < 0) this.sel.handler = null;
+      this.cur = { idx: hi >= 0 ? 1 + hi : this.sel.legend ? hs.length + this.sel.legend : 0 };
+    }
     else this.cur = { row: 0 };
   }
 
@@ -197,9 +226,12 @@ export default class SelectScene extends Phaser.Scene {
         this.sel[s + 'H'] = c.ver === 1;
       }
     } else if (s === 'pg') {
-      const n = LEGENDS.length + 1;
+      const hs = this.pgHandlers();
+      const n = LEGENDS.length + 1 + hs.length;
       c.idx = (c.idx + dy + dx * 8 + n * 8) % n;
-      this.sel.legend = c.idx;
+      // 0 = armador do time · 1..condutores · depois as lendas
+      this.sel.handler = c.idx >= 1 && c.idx <= hs.length ? hs[c.idx - 1].p.name : null;
+      this.sel.legend = c.idx > hs.length ? c.idx - hs.length : 0;
     } else if (s === 'rules') {
       const rows = this.rowsOf(s);
       if (dy) c.row = (c.row + dy + rows.length) % rows.length;
@@ -245,6 +277,12 @@ export default class SelectScene extends Phaser.Scene {
     }
     if (s === 'away' && this.team('away') === this.team('home')) {
       this.flash = 'ESCOLHA UM ADVERSARIO DIFERENTE DO SEU TIME';
+      return this.refresh();
+    }
+    if (s === 'pg' && this.selHandler() && this.handlerLocked(this.selHandler())) {
+      const e = this.selHandler();
+      this.flash = `BLOQUEADO: ${e.h.req} ${STAT_LABEL[e.h.stat]} NUMA PARTIDA COM O ${e.h.label.toUpperCase()}`;
+      sfx.play('buzzer');
       return this.refresh();
     }
     if (s === 'pg' && this.legendLocked(this.sel.legend)) {
@@ -295,6 +333,12 @@ export default class SelectScene extends Phaser.Scene {
       ...(this.sel.homeC ? { roster: this.team('home').players, bench: this.team('home').bench, draft: true, sources: this.team('home').sources } : {}),
       items: this.survival && this.survItems ? this.items : [],
     };
+    // (16-bit) condutor escolhido: entra como o seu armador, vestindo o uniforme do seu time
+    const hd = !this.sel.legend && this.selHandler();
+    if (hd && !setup.roster) {
+      setup.customPG = { ...hd.p, id: `bh_${hd.p.name}` };
+      setup.handler = hd.p.name;
+    }
     if (this.survival) {
       setup.mode = 'pontos';
       setup.diff = 'dificil';
@@ -431,19 +475,29 @@ export default class SelectScene extends Phaser.Scene {
     const c = this.cur;
     const home = this.team('home');
     drawPanel(g, 8, 34, 200, 214, 0xffe14d);
-    const items = [`DO TIME: ${home.players[0].name}`, ...LEGENDS.map((l) => l.name)];
+    const hs = this.pgHandlers();
+    const items = [`DO TIME: ${home.players[0].name}`, ...hs.map((e) => e.p.name), ...LEGENDS.map((l) => l.name)];
     const start = Math.max(0, Math.min(items.length - 17, c.idx - 8));
     for (let k = 0; k < 17 && start + k < items.length; k++) {
       const i = start + k;
       const on = i === c.idx;
       const y = 42 + k * 12;
       if (on) g.fillStyle(0xffe14d, 0.22).fillRect(12, y - 2, 192, 11);
-      const lock = this.legendLocked(i);
-      this.T(16, y, `${i === 0 ? '' : String(i).padStart(2, ' ') + ' '}${lock ? '[X] ' : ''}${items[i]}`.slice(0, 31), { color: on ? (lock ? 0xff7b6b : 0xffe14d) : lock ? 0x5a5270 : i === 0 ? 0x6fa0ff : 0xd8d0ee });
+      const isH = i >= 1 && i <= hs.length;
+      const lock = isH ? this.handlerLocked(hs[i - 1]) : this.legendLocked(i > hs.length ? i - hs.length : 0);
+      const num = i === 0 || isH ? '' : String(i - hs.length).padStart(2, ' ') + ' ';
+      this.T(16, y, `${num}${lock ? '[X] ' : ''}${items[i]}`.slice(0, 31), { color: on ? (lock ? 0xff7b6b : 0xffe14d) : lock ? 0x5a5270 : i === 0 ? 0x6fa0ff : isH ? 0xffd23a : 0xd8d0ee });
     }
     const { info, tex } = this.star();
     drawPanel(g, 216, 34, 256, 214, teamHudColor(home));
-    this.T(224, 40, c.idx ? `LENDA ${c.idx}/${LEGENDS.length}  NO ${home.name.toUpperCase()}` : `ARMADOR DO ${home.name.toUpperCase()}`, { color: 0x7a7290 });
+    const hsel = c.idx >= 1 && c.idx <= hs.length ? hs[c.idx - 1] : null;
+    this.T(224, 40, hsel ? `CONDUTOR NO ${home.name.toUpperCase()} (VIRA O SEU ARMADOR)` : c.idx ? `LENDA ${c.idx - hs.length}/${LEGENDS.length}  NO ${home.name.toUpperCase()}` : `ARMADOR DO ${home.name.toUpperCase()}`, { color: 0x7a7290 });
+    // condutor bloqueado: o desafio e o seu melhor até agora (neste modo)
+    if (hsel && this.handlerLocked(hsel)) {
+      const best = handlerBest(this.registry.get('profile'), hsel.p.name, this.unlockMode);
+      this.T(344, 226, `DESAFIO: ${hsel.h.req} ${STAT_LABEL[hsel.h.stat]} NUMA PARTIDA`, { origin: [0.5, 0], color: 0xff7b6b });
+      this.T(344, 236, `COM O ${hsel.h.label.toUpperCase()}  -  SEU MELHOR: ${best}`, { origin: [0.5, 0], color: 0xffd23a });
+    }
     this.sprite(250, 130, tex, 3, { info, colors: this.team('home').colors, index: 0 });
     this.T(280, 56, info.name.slice(0, 30), { color: 0xffffff });
     this.T(280, 66, `${info.nick}  ${fmtHeight(info.cm)}`, { color: 0xffe14d });

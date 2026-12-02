@@ -11,6 +11,7 @@ import { pageShop, pageItems } from '../game/shopPages.js';
 
 // Sobrevivência TREINADOR: pronto no código, ESCONDIDO do menu e do ranking até fechar o desenho do modo
 export const COACH_ON = false;
+import { checkHandlers } from '../game/handlers.js';
 import { pageHire, pageDreamGoals, rollOffers, checkDreamGoals, HIRE_MIN, lastName, lineupShort } from '../game/dreamHire.js';
 
 // =====================================================================
@@ -339,6 +340,7 @@ export default class CompetitiveScene extends Phaser.Scene {
     let got = [];
     let teams = [];
     let dreamGot = [];
+    let bhGot = [];
     this.hireOffers = null;
     if (p) {
       record = base > (p.best || 0);
@@ -351,6 +353,8 @@ export default class CompetitiveScene extends Phaser.Scene {
       const umode = THEME.modern ? 'classico' : r.style ? 'estilo' : r.points ? 'pontos' : r.itemsMode ? 'itens' : r.dream ? 'dream' : r.coach ? 'treinador' : 'classico';
       // (DREAM TEAM com time montado: a pontuação conta para cada time de onde veio um jogador)
       teams = r.sources ? [...new Set(r.sources)].flatMap((id) => recordTeamScore(p, id, r.score, umode)) : recordTeamScore(p, r.team, THEME.modern ? base : r.score, umode);
+      // (16-bit) condutores: desafio numa partida, com o time dele, liberando só neste modo
+      if (!THEME.modern && !r.dream) bhGot = checkHandlers(p, r, umode);
       // DREAM TEAM: desafios de jogador e a contratação (escolher 1 de 3)
       if (r.dream) {
         dreamGot = checkDreamGoals(p, r);
@@ -414,6 +418,10 @@ export default class CompetitiveScene extends Phaser.Scene {
       }
       for (const t of teams) {
         this.T(W / 2, y, `TIME HISTORICO LIBERADO${THEME.modern || !(r.style || r.points || r.itemsMode || r.dream || r.coach) ? '' : r.style ? ' (ESTILO)' : r.points ? ' (PONTOS)' : r.itemsMode ? ' (ITENS)' : r.coach ? ' (TREINADOR)' : ' (DREAM)'}: ${t.name.toUpperCase()}!`, { origin: [0.5, 0], color: 0xffe14d });
+        y += 12;
+      }
+      for (const h of bhGot) {
+        this.T(W / 2, y, `CONDUTOR LIBERADO COMO ARMADOR: ${h.name.toUpperCase()}`, { origin: [0.5, 0], color: 0xffd23a });
         y += 12;
       }
       for (const d of dreamGot) {

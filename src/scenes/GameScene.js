@@ -1648,7 +1648,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.state === 'done') return;
     this.state = 'done';
     const st = this.stats;
-    const result = { score: this.survScore(), classic: this.survCoach ? this.coachHits || 0 : st.fgm + st.ast + (this.survBonus || 0), coach: !!this.survCoach, points: !!this.survPoints, fgm: st.fgm, ast: st.ast, tpm: st.tpm, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, itemsMode: !!this.survItems, dream: !!this.survDream, items: [...this.items], pg: this.pg.info.name, team: this.homeTeam.id, sources: this.homeTeam.sources || null, lineup: this.survDream ? lineupOf(this.homeTeam) : null, teamName: this.homeTeam.name };
+    const result = { score: this.survScore(), classic: this.survCoach ? this.coachHits || 0 : st.fgm + st.ast + (this.survBonus || 0), coach: !!this.survCoach, points: !!this.survPoints, fgm: st.fgm, ast: st.ast, tpm: st.tpm, inside: st.inside || 0, pts: st.pts, poss: this.survPoss, bonus: this.survBonus || 0, style: !!this.survStyle, itemsMode: !!this.survItems, dream: !!this.survDream, items: [...this.items], pg: this.pg.info.name, team: this.homeTeam.id, sources: this.homeTeam.sources || null, lineup: this.survDream ? lineupOf(this.homeTeam) : null, teamName: this.homeTeam.name };
     this.events.emit('banner', 'FIM!', `${result.score} PONTOS`, 0xffe14d, 1.4);
     sfx.play('buzzer');
     this.time.delayedCall(1500, () => {
@@ -3018,12 +3018,12 @@ export default class GameScene extends Phaser.Scene {
     let chance = this.shotChance(shooter, q);
     // (16-bit) companheiro LIVRE (ninguém a menos de 30 px). Marcado: nada muda.
     //  - bola de 3 (até um passo atrás da linha): chance fixa pela nota de 3 —
-    //    95+ = 100% · 90-94 = 90% · 85-89 = 65% · 80-84 = 52% · abaixo de 80 cai até 30% (nota 60) e 25% (menos)
+    //    95+ = 100% · 90-94 = 95% · 85-89 = 70% · 80-84 = 57% · abaixo de 80 cai até 35% (nota 60) e 30% (menos)
     //  - meia distância: +25%
     if (!this.v64 && shooter.team === 'home' && shooter !== this.user && this.nearestDefenderDist(shooter) >= SHOT.contestOpenDist) {
       const t3 = shooter.info && shooter.info.r ? shooter.info.r.three : 70;
       if (isThree(shooter, this.dir) && distToBasket(shooter, this.dir) <= SHOT.greenMaxDist) {
-        chance = t3 >= 95 ? 1 : t3 >= 90 ? 0.9 : t3 >= 85 ? 0.65 : t3 >= 80 ? 0.52 : t3 >= 60 ? 0.3 + ((t3 - 60) / 19) * 0.16 : 0.25;
+        chance = t3 >= 95 ? 1 : t3 >= 90 ? 0.95 : t3 >= 85 ? 0.7 : t3 >= 80 ? 0.57 : t3 >= 60 ? 0.35 + ((t3 - 60) / 19) * 0.16 : 0.3;
       } else chance = Math.min(SHOT.maxChance, chance * 1.25);
     }
     const three = isThree(shooter, this.dir);
@@ -3356,6 +3356,7 @@ export default class GameScene extends Phaser.Scene {
         if (isFT) this.stats.ftm = (this.stats.ftm || 0) + 1;
         else this.stats.fgm++;
         if (s.three) this.stats.tpm++;
+        else if (!isFT && (s.alley || s.kind === 'layup' || s.kind === 'dunk' || s.kind === 'floater')) this.stats.inside = (this.stats.inside || 0) + 1;
         if (!isFT) this.survStreakHit(s.three ? 'chutador' : s.kind === 'layup' || s.kind === 'dunk' ? 'infiltrador' : null);
       } else if (!isFT && this.assist && this.assist.player === s.shooter && this.time.now - this.assist.time < OFFENSE.assistWindow * 1000) {
         this.stats.ast++;
