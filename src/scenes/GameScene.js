@@ -2916,7 +2916,8 @@ export default class GameScene extends Phaser.Scene {
     p.setPose('shoot', 0.6);
     this.time.delayedCall(240, () => {
       if (this.state === 'live' && this.ball.state === 'held' && this.ball.holder === p) {
-        this.shoot(p, rand(OFFENSE.aiTimingMin, OFFENSE.aiTimingMax));
+        // (16-bit) seus companheiros soltam com mais constância (o sorteio largo fazia o livre errar demais)
+        this.shoot(p, !this.v64 && p.team === 'home' ? rand(0.75, OFFENSE.aiTimingMax) : rand(OFFENSE.aiTimingMin, OFFENSE.aiTimingMax));
       }
     });
   }
@@ -3015,6 +3016,8 @@ export default class GameScene extends Phaser.Scene {
 
   shoot(shooter, q, label = null, color = 0xffffff, green = false) {
     let chance = this.shotChance(shooter, q);
+    // (16-bit) companheiro LIVRE (ninguém a menos de 30 px): +25% — livre e errando 6 de 10 frustrava
+    if (!this.v64 && shooter.team === 'home' && shooter !== this.user && this.nearestDefenderDist(shooter) >= SHOT.contestOpenDist) chance = Math.min(SHOT.maxChance, chance * 1.25);
     const three = isThree(shooter, this.dir);
     if (shooter.team === 'home') {
       chance *= this.repMult(shooter, three ? 'three' : 'mid');

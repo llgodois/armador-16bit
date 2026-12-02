@@ -18,7 +18,7 @@ import { sfx } from '../audio/sfx.js';
 const KEYS = ['three', 'mid', 'fin', 'pass', 'spd', 'def', 'reb'];
 const LBL = ['3PT', 'MEI', 'FIN', 'PAS', 'VEL', 'DEF', 'REB'];
 
-export const ratingOf = (p) => (p.x && p.x.ovr) || Math.round(KEYS.map((k) => p.r[k]).sort((a, b) => b - a).slice(0, 5).reduce((a, b) => a + b, 0) / 5);
+export const ratingOf = (p) => (p.x && p.x.ovr) || p.ovr || Math.round(KEYS.map((k) => p.r[k]).sort((a, b) => b - a).slice(0, 5).reduce((a, b) => a + b, 0) / 5);
 const yy = (t) => (t.era ? String(t.era).slice(2) : '');
 export const teamLabel = (t) => (t.era && !/\d\d$/.test(t.name) ? `${t.name} ${yy(t)}` : t.name);
 
