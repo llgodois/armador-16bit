@@ -526,7 +526,11 @@ export function generatePlayerTexture(scene, key, colors, cm, skinIdx, hairIdx, 
 // Textura de uma lenda vestindo o uniforme de um time (gerada sob demanda).
 export function legendTexKey(scene, legend, team) {
   const key = `lg_${legend.id}_${team.id}`;
-  if (!scene.textures.exists(key)) generatePlayerTexture(scene, key, team.colors, legend.cm, legend.skin, legend.hair, legend.name);
+  if (!scene.textures.exists(key)) {
+    // sem pele/cabelo definidos (condutores vindos de um elenco): sorteio fixo pelo nome, nunca sem rosto
+    const h = [...String(legend.name || legend.id)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+    generatePlayerTexture(scene, key, team.colors, legend.cm, Number.isFinite(legend.skin) ? legend.skin : h % 6, Number.isFinite(legend.hair) ? legend.hair : (h >> 3) % 6, legend.name);
+  }
   return key;
 }
 

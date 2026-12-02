@@ -9,8 +9,8 @@ import { saveProfile, submitScore, topScores, isOnline } from '../net/backend.js
 import { THEME } from '../ui/theme.js';
 import { pageShop, pageItems } from '../game/shopPages.js';
 
-// Sobrevivência TREINADOR: pronto no código, ESCONDIDO do menu e do ranking até fechar o desenho do modo
-export const COACH_ON = false;
+// Sobrevivência TREINADOR: liga/desliga o modo no menu e no ranking
+export const COACH_ON = true;
 import { checkHandlers } from '../game/handlers.js';
 import { pageHire, pageDreamGoals, rollOffers, checkDreamGoals, HIRE_MIN, lastName, lineupShort } from '../game/dreamHire.js';
 
@@ -100,7 +100,7 @@ export default class CompetitiveScene extends Phaser.Scene {
       { label: 'PONTOS', color: 0xffb24d, lines: ['CESTA DE 2 = 2 PONTOS  -  CESTA DE 3 = 3 PONTOS', 'ASSISTENCIA = 1 PONTO', '3 VIDAS  -  RANKING PROPRIO'] },
       { label: 'TEMPO', color: 0xff5a4d, lines: ['2 MINUTOS, SEM VIDAS: SO O RELOGIO ACABA O JOGO', 'SUA CESTA VALE 2 OU 3 - ASSISTENCIA VALE A CESTA DELA', 'O RELOGIO PARA NAS FALTAS E A CADA ARREMESSO'] },
       { label: 'COM ITENS', color: 0xff7bd5, lines: ['ESCOLHA OS ITENS ANTES DE JOGAR', 'VIDA EXTRA, ESCUDO, MAO QUENTE, SEGUNDA CHANCE...', 'COMPRE NA LOJA  -  RANKING PROPRIO'] },
-      { label: 'TREINADOR', color: 0x6dff6d, lines: ['O TECNICO DESENHA UMA JOGADA A CADA POSSE', 'SO VALE O PONTO SE VOCE EXECUTAR DO JEITO DESENHADO', 'JOGADAS PELO PERFIL DO SEU TIME - RANKING PROPRIO'] },
+      { label: 'TREINADOR', color: 0x6dff6d, lines: ['O TECNICO DESENHA A JOGADA DE CADA POSSE NO QUADRO', 'SO VALE O PONTO SE VOCE EXECUTAR DO JEITO DESENHADO', 'CESTA FORA DA JOGADA NAO VALE, MAS NAO TIRA VIDA'] },
       { label: 'DREAM TEAM', color: 0xffd23a, lines: ['CONTRA O DREAM TEAM 92: CARTAS DOURADAS', 'JORDAN, MAGIC, BIRD, MALONE, EWING...', 'ESCOLHA SEU TIME  -  RANKING E TIMES PROPRIOS'] },
       { label: 'RANKING', color: 0x6fa0ff, lines: ['OS MELHORES DE CADA MODO', 'CLASSICO, ESTILO, PONTOS, TEMPO, COM ITENS E DREAM'] },
       { label: 'LENDAS', color: 0xff6bd5, lines: ['CUMPRA DESAFIOS PARA LIBERAR LENDAS', 'E JOGUE COM ELAS NO SEU TIME'] },

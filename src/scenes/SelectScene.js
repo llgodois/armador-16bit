@@ -75,6 +75,23 @@ export default class SelectScene extends Phaser.Scene {
     return this.sel.handler ? this.pgHandlers().find((e) => e.p.name === this.sel.handler) || null : null;
   }
 
+  // etapa do armador: todos os escolhíveis (o do time, condutores, lendas), em 2 abas: LIBERADOS / BLOQUEADOS
+  pgEntries() {
+    const hs = this.pgHandlers();
+    return [
+      { kind: 't', lock: false },
+      ...hs.map((e) => ({ kind: 'h', e, lock: this.handlerLocked(e) })),
+      ...LEGENDS.map((l, i) => ({ kind: 'l', li: i + 1, lock: this.legendLocked(i + 1) })),
+    ];
+  }
+  pgVisible(tab) {
+    return this.pgEntries().filter((x) => x.lock === (tab === 1));
+  }
+  pgApply(x) {
+    this.sel.handler = x && x.kind === 'h' ? x.e.p.name : null;
+    this.sel.legend = x && x.kind === 'l' ? x.li : 0;
+  }
+
   legendLocked(i) {
     if (!this.locks || !i) return false;
     return !isUnlocked(this.registry.get('profile'), LEGENDS[i - 1].id);
@@ -186,10 +203,12 @@ export default class SelectScene extends Phaser.Scene {
       this.cur = { focus: 'grid', conf: fr.conf, idx: Math.max(0, list.indexOf(fr)), ver: this.sel[s + 'H'] ? 1 : 0 };
       if (this.sel[s + 'D']) Object.assign(this.cur, { conf: 'D', idx: 0, ver: 0 });
     } else if (s === 'pg') {
-      const hs = this.pgHandlers();
-      const hi = this.sel.handler ? hs.findIndex((e) => e.p.name === this.sel.handler) : -1;
-      if (hi < 0) this.sel.handler = null;
-      this.cur = { idx: hi >= 0 ? 1 + hi : this.sel.legend ? hs.length + this.sel.legend : 0 };
+      if (this.sel.handler && !this.selHandler()) this.sel.handler = null;
+      const all = this.pgEntries();
+      const isCur = (x) => (x.kind === 'h' ? x.e.p.name === this.sel.handler : x.kind === 'l' ? x.li === this.sel.legend && !this.sel.handler : !this.sel.handler && !this.sel.legend);
+      const now = all.find(isCur) || all[0];
+      const tab = now.lock ? 1 : 0;
+      this.cur = { tab, idx: Math.max(0, this.pgVisible(tab).indexOf(now)) };
     }
     else this.cur = { row: 0 };
   }
@@ -227,12 +246,15 @@ export default class SelectScene extends Phaser.Scene {
         this.sel[s + 'H'] = c.ver === 1;
       }
     } else if (s === 'pg') {
-      const hs = this.pgHandlers();
-      const n = LEGENDS.length + 1 + hs.length;
-      c.idx = (c.idx + dy + dx * 8 + n * 8) % n;
-      // 0 = armador do time · 1..condutores · depois as lendas
-      this.sel.handler = c.idx >= 1 && c.idx <= hs.length ? hs[c.idx - 1].p.name : null;
-      this.sel.legend = c.idx > hs.length ? c.idx - hs.length : 0;
+      // ESQ/DIR troca a aba (LIBERADOS / BLOQUEADOS); CIMA/BAIXO anda na lista
+      if (dx) {
+        c.tab = 1 - c.tab;
+        c.idx = 0;
+      }
+      const vis = this.pgVisible(c.tab);
+      if (dy && vis.length) c.idx = (c.idx + dy + vis.length) % vis.length;
+      if (vis.length) this.pgApply(vis[c.idx]);
+      else this.pgApply(null);
     } else if (s === 'rules') {
       const rows = this.rowsOf(s);
       if (dy) c.row = (c.row + dy + rows.length) % rows.length;
@@ -386,7 +408,7 @@ export default class SelectScene extends Phaser.Scene {
       draft: 'CIMA/BAIXO JOGADOR  ESQ/DIR POSICAO  ENTER/A ESCOLHE  ESC/B VOLTA',
       home: 'SETAS ESCOLHEM  ENTER/A CONFIRMA  V/Y ATUAL-HISTORICO  ESC/B VOLTA',
       away: 'SETAS ESCOLHEM  ENTER/A CONFIRMA  V/Y ATUAL-HISTORICO  ESC/B VOLTA',
-      pg: 'CIMA/BAIXO ESCOLHE  ESQ/DIR PULA 8  ENTER/A CONFIRMA  ESC/B VOLTA',
+      pg: 'CIMA/BAIXO ESCOLHE  ESQ/DIR TROCA A ABA  ENTER/A CONFIRMA  ESC/B VOLTA',
       rules: 'CIMA/BAIXO LINHA  ESQ/DIR MUDA  ENTER/A CONFIRMA  ESC/B VOLTA',
       go: 'ENTER/A JOGAR   ESC/B VOLTA',
     }[s];
@@ -477,23 +499,32 @@ export default class SelectScene extends Phaser.Scene {
     const c = this.cur;
     const home = this.team('home');
     drawPanel(g, 8, 34, 200, 214, 0xffe14d);
-    const hs = this.pgHandlers();
-    const items = [`DO TIME: ${home.players[0].name}`, ...hs.map((e) => e.p.name), ...LEGENDS.map((l) => l.name)];
-    const start = Math.max(0, Math.min(items.length - 17, c.idx - 8));
-    for (let k = 0; k < 17 && start + k < items.length; k++) {
+    // abas: LIBERADOS / BLOQUEADOS (ESQ/DIR troca)
+    const vis = this.pgVisible(c.tab);
+    const nLock = this.pgEntries().filter((x) => x.lock).length;
+    const tabs = [['LIBERADOS', 14, this.pgEntries().length - nLock], ['BLOQUEADOS', 110, nLock]];
+    tabs.forEach(([name, x, n], t) => {
+      const on = t === c.tab;
+      if (on) g.fillStyle(t ? 0xff7b6b : 0x6dff6d, 0.22).fillRect(x - 2, 38, 92, 11);
+      this.T(x, 40, `${name} ${n}`, { color: on ? (t ? 0xff7b6b : 0x6dff6d) : 0x5a5270 });
+    });
+    const labelOf = (x) => (x.kind === 't' ? `DO TIME: ${home.players[0].name}` : x.kind === 'h' ? x.e.p.name : `${String(x.li).padStart(2, ' ')} ${LEGENDS[x.li - 1].name}`);
+    const ROWS = 16;
+    const start = Math.max(0, Math.min(vis.length - ROWS, c.idx - 8));
+    if (!vis.length) this.T(108, 120, c.tab ? 'NADA BLOQUEADO!' : 'NADA LIBERADO', { origin: [0.5, 0], color: 0x7a7290 });
+    for (let k = 0; k < ROWS && start + k < vis.length; k++) {
       const i = start + k;
+      const x = vis[i];
       const on = i === c.idx;
-      const y = 42 + k * 12;
+      const y = 54 + k * 12;
       if (on) g.fillStyle(0xffe14d, 0.22).fillRect(12, y - 2, 192, 11);
-      const isH = i >= 1 && i <= hs.length;
-      const lock = isH ? this.handlerLocked(hs[i - 1]) : this.legendLocked(i > hs.length ? i - hs.length : 0);
-      const num = i === 0 || isH ? '' : String(i - hs.length).padStart(2, ' ') + ' ';
-      this.T(16, y, `${num}${lock ? '[X] ' : ''}${items[i]}`.slice(0, 31), { color: on ? (lock ? 0xff7b6b : 0xffe14d) : lock ? 0x5a5270 : i === 0 ? 0x6fa0ff : isH ? 0xffd23a : 0xd8d0ee });
+      this.T(16, y, `${x.lock ? '[X] ' : ''}${labelOf(x)}`.slice(0, 31), { color: on ? (x.lock ? 0xff7b6b : 0xffe14d) : x.lock ? 0x8a7a90 : x.kind === 't' ? 0x6fa0ff : x.kind === 'h' ? 0xffd23a : 0xd8d0ee });
     }
+    const cx = vis[c.idx] || { kind: 't' };
     const { info, tex } = this.star();
     drawPanel(g, 216, 34, 256, 214, teamHudColor(home));
-    const hsel = c.idx >= 1 && c.idx <= hs.length ? hs[c.idx - 1] : null;
-    this.T(224, 40, hsel ? `CONDUTOR NO ${home.name.toUpperCase()} (VIRA O SEU ARMADOR)` : c.idx ? `LENDA ${c.idx - hs.length}/${LEGENDS.length}  NO ${home.name.toUpperCase()}` : `ARMADOR DO ${home.name.toUpperCase()}`, { color: 0x7a7290 });
+    const hsel = cx.kind === 'h' ? cx.e : null;
+    this.T(224, 40, hsel ? `CONDUTOR NO ${home.name.toUpperCase()} (VIRA O SEU ARMADOR)` : cx.kind === 'l' ? `LENDA ${cx.li}/${LEGENDS.length}  NO ${home.name.toUpperCase()}` : `ARMADOR DO ${home.name.toUpperCase()}`, { color: 0x7a7290 });
     // condutor bloqueado: o desafio e o seu melhor até agora (neste modo)
     if (hsel && this.handlerLocked(hsel)) {
       const best = handlerBest(this.registry.get('profile'), hsel.p.name, this.unlockMode);

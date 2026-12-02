@@ -34,10 +34,13 @@ export default class HUDScene extends Phaser.Scene {
     this.awayArrow = new PixelText(this, 8, 17, '>', { color: 0xffe14d });
     // (16-bit, Sobrevivência: no lugar do placar, os pontos de ranking vindos de cestas e de assistências)
     this.survSplit = gs.survival && !THEME.modern;
-    new PixelText(this, 15, 8, this.survSplit ? (gs.survCoach ? 'JOGADAS' : gs.survTime ? 'PONTOS' : 'CESTAS') : gs.homeTeam.name, { color: this.survSplit ? 0x6dff6d : teamHudColor(gs.homeTeam) });
-    new PixelText(this, 15, 17, this.survSplit ? (gs.survCoach ? 'POSSES' : 'ASSISTENCIAS') : gs.awayTeam.name, { color: this.survSplit ? 0x6fa0ff : teamHudColor(gs.awayTeam) });
-    this.homeScore = new PixelText(this, 103, 8, '0', { origin: [1, 0] });
+    // (TEMPO: só os pontos, numa linha só)
+    const tm = this.survSplit && gs.survTime;
+    new PixelText(this, 15, tm ? 12 : 8, this.survSplit ? (gs.survCoach ? 'JOGADAS' : gs.survTime ? 'PONTOS' : 'CESTAS') : gs.homeTeam.name, { color: this.survSplit ? 0x6dff6d : teamHudColor(gs.homeTeam) });
+    new PixelText(this, 15, 17, tm ? '' : this.survSplit ? (gs.survCoach ? 'POSSES' : 'ASSISTENCIAS') : gs.awayTeam.name, { color: this.survSplit ? 0x6fa0ff : teamHudColor(gs.awayTeam) });
+    this.homeScore = new PixelText(this, 103, tm ? 12 : 8, '0', { origin: [1, 0] });
     this.awayScore = new PixelText(this, 103, 17, '0', { origin: [1, 0] });
+    if (tm) this.awayScore.setVisible(false);
     // tema moderno (versão 3D): faixa com a cor de cada time, estilo placar de TV
     if (THEME.modern) {
       panel.fillStyle(Phaser.Display.Color.HexStringToColor(gs.homeTeam.colors.jersey).color, 1).fillRect(4, 6, 2, 9);
@@ -49,7 +52,8 @@ export default class HUDScene extends Phaser.Scene {
 
     // Relógio de jogo (modo por tempo) / faltas
     box(152, 4, 60, 24);
-    this.gameClock = new PixelText(this, 182, 8, '', { origin: [0.5, 0], color: 0xffffff });
+    // (TEMPO: só o relógio, grande)
+    this.gameClock = tm ? new PixelText(this, 182, 9, '', { scale: 2, origin: [0.5, 0], color: 0xffe14d }) : new PixelText(this, 182, 8, '', { origin: [0.5, 0], color: 0xffffff });
     this.foulText = new PixelText(this, 182, 17, '', { origin: [0.5, 0], color: 0xb8b0d0 });
 
     box(W - 130, 4, 126, 24);
@@ -309,7 +313,7 @@ export default class HUDScene extends Phaser.Scene {
       this.playText.setText(this.contestText || '').setColor(0x6dff6d);
     }
     if (g.survival) {
-      this.foulText.setText(`RANKING ${g.survScore ? g.survScore() : g.stats.fgm + g.stats.ast}`);
+      this.foulText.setText(g.survTime && !THEME.modern ? '' : `RANKING ${g.survScore ? g.survScore() : g.stats.fgm + g.stats.ast}`);
       if (THEME.modern) {
         // versão 3D: vidas como bolinhas verdes (vazias = vidas perdidas)
         this.gameClock.setText('');

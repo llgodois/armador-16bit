@@ -12,6 +12,20 @@
 //  Para corrigir alguém, é só editar a linha dele. Quem não está aqui usa o visual sorteado.
 // =====================================================================
 const RAW = {
+  // condutores (16-bit) que faltavam
+  'Kobe Bryant': 'e short k 0',
+  'Vince Carter': 'e short k 0',
+  'Tracy McGrady': 'e buzz k 0',
+  'Brandon Roy': 'e short k 0',
+  'Manu Ginobili': 'b short n 0',
+  'Jamal Crawford': 'e braids k 0',
+  'Larry Bird': 'a short y 1',
+  'Julius Erving': 'e afro k 1',
+  'Grant Hill': 'e short k 0',
+  'Carmelo Anthony': 'e short k 1 h',
+  'Andre Iguodala': 'e short k 1',
+  'Toni Kukoc': 'a short n 0',
+  'Arvydas Sabonis': 'a short b 0',
   // elenco 2026-27 (titulares novos do 64)
   'Yaxel Lendeborg': 'e short k 0',
   'Ziaire Williams': 'e short k 0',
