@@ -26,6 +26,7 @@ import Player from '../entities/Player.js';
 import Ball from '../entities/Ball.js';
 import DefenseAI from '../ai/DefenseAI.js';
 import OffenseAI from '../ai/OffenseAI.js';
+import { FORMATIONS, formationById, loadFormation, saveFormation } from '../ai/MotionOffense.js';
 import { BASE_SLOTS, SLOTS, createPlay, PLAY_LIBRARY, playbookFor, PLAYS_PER_PAGE } from '../plays/index.js';
 import PixelText from '../ui/PixelText.js';
 import { sfx } from '../audio/sfx.js';
@@ -111,6 +112,11 @@ export default class GameScene extends Phaser.Scene {
     // Competitivo TEMPO (16-bit): 2 minutos, sem vidas; o relógio para nas faltas e a cada arremesso.
     //   Pontos de verdade: sua cesta vale 2 ou 3; sua assistência vale a cesta que ela gerou.
     this.survTime = !!(setup.survival && setup.survTime);
+    // (16-bit) formação do seu ataque livre (RB + direcional, tecla G ou pausa)
+    this.formation = loadFormation();
+    // (16-bit) regra: colegas só arremessam quando você manda (X sem a bola)
+    this.matesOnCommand = !!setup.matesOnCommand;
+    this.orderedHolder = null;
     this.survClock = 120;
     this.timePts = 0;
     // Competitivo DREAM TEAM (16-bit): contra o Dream Team 92 (cartas douradas)
@@ -279,7 +285,7 @@ export default class GameScene extends Phaser.Scene {
 
     // teclas fixas + ações personalizáveis (Título -> Controles -> Personalizar)
     this.ctl = loadControls();
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,P,ESC,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,NINE');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,P,ESC,G,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,NINE');
     for (const [a, keyName] of Object.entries(this.ctl.keys)) this.keys[a] = this.input.keyboard.addKey(keyName);
     this.input.keyboard.addCapture('UP,DOWN,LEFT,RIGHT,SPACE,SHIFT,TAB');
     // ícones mostram números (teclado) ou A/B/X/Y (controle), conforme o que você usou por último
@@ -1052,7 +1058,9 @@ export default class GameScene extends Phaser.Scene {
     // (no 64 o toque precisa ser curto: segurar é a visão de quadra)
     this.padScreenTap = !now[lb] && !!prevRaw[lb] && !this.lbUsed && this.time.now - (this.lbAt || 0) < (this.v64 ? 180 : 350);
     this.padScreenHold = now[lb] && !this.lbUsed && this.time.now - (this.lbAt || 0) > 120;
-    if (dpad >= 0) this.padPlay = dpad + (modCmd ? 4 : 0);
+    // (16-bit) RB + direcional = formação do ataque (cima MOTION · dir 5 ABERTOS · baixo 4 E 1 · esq 3 E 2)
+    if (dpad >= 0 && modIcon) this.setFormation(FORMATIONS[dpad].id);
+    else if (dpad >= 0) this.padPlay = dpad + (modCmd ? 4 : 0);
     const pb = (i) => !this.padMod && !this.rbDown64 && now[i];
     const src = {
       K: [k.K, pb(P.K)],
@@ -1438,6 +1446,11 @@ export default class GameScene extends Phaser.Scene {
     if (this.state !== 'final') {
       if (this.btn.PAUSE.just) return this.openMenu('pause');
       if (this.btn.BOOK.just) return this.openMenu('playbook');
+      // (16-bit) G troca a formação do ataque (MOTION > 5 ABERTOS > 4 E 1 > 3 E 2)
+      if (!this.v64 && this.keys.G && JustDown(this.keys.G)) {
+        const i = FORMATIONS.findIndex((f) => f.id === this.formation);
+        this.setFormation(FORMATIONS[(i + 1) % FORMATIONS.length].id);
+      }
     }
 
     if (this.state === 'intro') {
@@ -1520,6 +1533,17 @@ export default class GameScene extends Phaser.Scene {
     this.updateIndicators(time);
     this.updateCamera();
     this.recordFrame();
+  }
+
+  // (16-bit) formação do ataque livre: salva, os colegas já se reposicionam, aviso na tela
+  setFormation(id) {
+    if (this.v64) return;
+    const f = formationById(id);
+    this.formation = f.id;
+    saveFormation(f.id);
+    if (this.offenseAI && this.offSide === 'home') this.offenseAI.motion.retarget(this.home);
+    sfx.play('select');
+    this.events.emit('toast', `ATAQUE: ${f.name} - ${f.desc}`, 0x6fa0ff);
   }
 
   openMenu(mode) {
@@ -2326,6 +2350,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   doPass(from, to, opts = {}) {
+    this.orderedHolder = null;
     if (this.ball.state !== 'held' || this.ball.holder !== from || from.layupT > 0 || from === to) return;
     // a IA usa o passe quicado quando a linha está meio fechada
     if (from !== this.user && !opts.bounce && !this.inbound) {
@@ -2717,6 +2742,7 @@ export default class GameScene extends Phaser.Scene {
     const h = b.state === 'held' ? b.holder : null;
     if (!h || h.team !== 'home' || h === this.user || this.inbound || h.layupT > 0 || h.pose === 'shoot') return;
     this.floatText(this.user.x, this.user.y - this.user.headY - 10, 'CHUTA!', 0x6fa0ff);
+    this.orderedHolder = h; // (regra SO QUANDO VOCE MANDA) a ordem vale até ele soltar a bola
     const open = this.nearestDefenderDist(h);
     if (distToBasket(h, this.dir) < OFFENSE.shootRange * 1.08) {
       this.gradeAdd(open >= OFFENSE.openDist ? GRADE.goodPass : GRADE.riskyPass);

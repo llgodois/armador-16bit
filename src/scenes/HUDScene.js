@@ -5,6 +5,7 @@ import { teamHudColor } from '../data/teams.js';
 import { letterGrade } from '../data/reads.js';
 import PixelText from '../ui/PixelText.js';
 import { THEME } from '../ui/theme.js';
+import { formationById } from '../ai/MotionOffense.js';
 import { sfx } from '../audio/sfx.js';
 
 // HUD em cena paralela. Lê o estado da GameScene; só mostra o essencial
@@ -345,7 +346,9 @@ export default class HUDScene extends Phaser.Scene {
       this.playText.setText(def ? `ADV: ${g.play.name}` : `${g.play.name}  VS  ${sch.name}`);
       this.playText.setColor(def ? 0xff9a4d : 0x6fa0ff);
     } else {
-      this.playText.setText(def ? `SUA DEFESA: ${sch.name}` : `DEFESA ADV: ${sch.name}`);
+      // (16-bit) no ataque sem jogada: a formação contra a defesa deles
+      const fm = !def && !THEME.modern && g.formation && g.formation !== 'motion' ? formationById(g.formation).short : null;
+      this.playText.setText(def ? `SUA DEFESA: ${sch.name}` : fm ? `${fm}  VS  ${sch.name}` : `DEFESA ADV: ${sch.name}`);
       this.playText.setColor(def ? 0xff9a4d : 0xd8d0ee);
     }
     // versão 3D: nome do seu armador + estilo (a fonte nova é estreita e cabe)

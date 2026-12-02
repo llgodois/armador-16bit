@@ -16,6 +16,34 @@ import { SLOTS, PERIMETER, BASE_SLOTS } from '../plays/spots.js';
 // =====================================================================
 
 
+// (16-bit) FORMAÇÕES do seu ataque livre (sem jogada chamada), como a preferência de ataque do 2K:
+//   motion = todo mundo se mexe (o de sempre) · 5out = os 5 abertos, garrafão vazio
+//   4out1in = o pivô no garrafão, os outros abertos · 3out2in = ala-pivô e pivô no garrafão,
+//   os chutadores parados no perímetro esperando o passe
+export const FORMATIONS = [
+  { id: 'motion', name: 'MOTION', short: 'MOTION', desc: 'TODO MUNDO SE MEXE' },
+  { id: '5out', name: '5 ABERTOS', short: '5 ABERTOS', desc: 'GARRAFAO VAZIO PARA INFILTRAR' },
+  { id: '4out1in', name: '4 ABERTOS 1 DENTRO', short: '4 E 1', desc: 'PIVO NO GARRAFAO, CHUTADORES ABERTOS' },
+  { id: '3out2in', name: '3 ABERTOS 2 DENTRO', short: '3 E 2', desc: 'DOIS NO GARRAFAO, CHUTADORES LIVRES' },
+];
+export const formationById = (id) => FORMATIONS.find((x) => x.id === id) || FORMATIONS[0];
+// a escolha fica salva no navegador (vale para a próxima partida)
+export const loadFormation = () => {
+  try {
+    return formationById(localStorage.getItem('armador_formacao')).id;
+  } catch {
+    return 'motion';
+  }
+};
+export const saveFormation = (id) => {
+  try {
+    localStorage.setItem('armador_formacao', id);
+  } catch {
+    /* ignore */
+  }
+};
+const POST_SPOTS = ['blockL', 'blockR', 'dunkerL', 'dunkerR'];
+
 export default class MotionOffense {
   constructor(game) {
     this.game = game;
@@ -24,6 +52,34 @@ export default class MotionOffense {
   reset(team) {
     for (const p of team) {
       p.motion = { action: 'spot', slot: BASE_SLOTS[p.role], t: rand(0.8, 2.2) };
+    }
+  }
+
+  // formação valendo para este time agora (só o SEU ataque no 16-bit; o adversário segue no motion)
+  formation() {
+    const g = this.game;
+    if (g.v64 || g.offSide !== 'home' || !g.formation || g.formation === 'motion') return null;
+    return g.formation;
+  }
+  // este jogador joga dentro (garrafão) na formação atual?
+  insideOf(p, fm = this.formation()) {
+    if (!fm) return false;
+    if (fm === '4out1in') return p.role === 'C';
+    if (fm === '3out2in') return p.role === 'C' || p.role === 'PF';
+    return false;
+  }
+  // vagas "de casa" do jogador na formação (dentro ou perímetro)
+  homeList(p) {
+    const fm = this.formation();
+    if (!fm) return null;
+    return this.insideOf(p, fm) ? POST_SPOTS : PERIMETER;
+  }
+  // trocar de formação: todo mundo escolhe de novo já
+  retarget(team) {
+    for (const p of team) {
+      if (!p.motion) continue;
+      p.motion.t = 0;
+      p.motion.slot = null;
     }
   }
 
@@ -74,14 +130,48 @@ export default class MotionOffense {
     // só um bloqueio na bola por vez
     const screenBusy = g.offTeam.some((o) => o !== p && o.motion && o.motion.action === 'ballscreen');
 
-    const opts = [
-      ['spot', 2],
-      ['relocate', 1.2],
-      ['cut', big ? 0.5 : 1.2 + (overplayed ? 2.5 : 0)],
-      ['screen', big ? 1.1 : 0.4],
-      ['ballscreen', big && h && !screenBusy ? (h === g.user ? 0.35 : 0.8) : 0],
-      ['post', big ? 1.2 : 0],
-    ];
+    const fm = this.formation();
+    const inside = this.insideOf(p, fm);
+    const bs = h && !screenBusy ? (h === g.user ? 0.35 : 0.8) : 0;
+    const opts = !fm
+      ? [
+          ['spot', 2],
+          ['relocate', 1.2],
+          ['cut', big ? 0.5 : 1.2 + (overplayed ? 2.5 : 0)],
+          ['screen', big ? 1.1 : 0.4],
+          ['ballscreen', big ? bs : 0],
+          ['post', big ? 1.2 : 0],
+        ]
+      : inside
+      ? // dentro: briga por posição no bloco / fica no dunker, de vez em quando sobe para o bloqueio
+        [
+          ['post', 2.4],
+          ['spot', 1],
+          ['ballscreen', bs * 0.6],
+        ]
+      : fm === '5out'
+      ? // 5 abertos: muito corte e troca de lado, ninguém para no garrafão
+        [
+          ['spot', 1.6],
+          ['relocate', 1.4],
+          ['cut', 1.5 + (overplayed ? 2.5 : 0)],
+          ['screen', 0.5],
+          ['ballscreen', big ? bs * 0.8 : 0],
+        ]
+      : fm === '4out1in'
+      ? [
+          ['spot', 2.4],
+          ['relocate', 1],
+          ['cut', 0.6 + (overplayed ? 1.5 : 0)],
+          ['screen', 0.3],
+          ['ballscreen', big ? bs * 0.5 : 0],
+        ]
+      : // 3 abertos 2 dentro: chutadores parados esperando o passe
+        [
+          ['spot', 3.2],
+          ['relocate', 0.6],
+          ['cut', 0.15 + (overplayed ? 0.8 : 0)],
+        ];
     const total = opts.reduce((s, o) => s + o[1], 0);
     let r = Math.random() * total;
     let action = 'spot';
@@ -99,8 +189,11 @@ export default class MotionOffense {
     m.mate = null;
     m.holdT = undefined;
     m.cutting = false;
+    const home = this.homeList(p);
     if (action === 'spot') {
-      if (!m.slot || !this.slotFree(m.slot, p)) m.slot = this.nearestFree(p) || m.slot;
+      if (home) {
+        if (!m.slot || !home.includes(m.slot) || !this.slotFree(m.slot, p)) m.slot = this.nearestFree(p, home) || m.slot || home[0];
+      } else if (!m.slot || !this.slotFree(m.slot, p)) m.slot = this.nearestFree(p) || m.slot;
     } else if (action === 'relocate') {
       const i = PERIMETER.indexOf(m.slot);
       const neigh = [PERIMETER[i - 1], PERIMETER[i + 1]].filter((n) => n && this.slotFree(n, p));
@@ -111,7 +204,7 @@ export default class MotionOffense {
       m.slot = null;
     } else if (action === 'screen') {
       // bloqueio para um companheiro de perímetro (não o condutor)
-      const mates = g.offTeam.filter((o) => o !== p && o !== h && o.role !== 'C');
+      const mates = g.offTeam.filter((o) => o !== p && o !== h && o.role !== 'C' && !this.insideOf(o, fm));
       if (!mates.length) return this.choose(p);
       m.mate = mates[Math.floor(Math.random() * mates.length)];
       m.t = 2.6;
@@ -121,6 +214,8 @@ export default class MotionOffense {
       const side = h && h.x < BASKET.x ? 'L' : 'R';
       m.slot = 'block' + side;
       if (!this.slotFree(m.slot, p)) m.slot = 'block' + (side === 'L' ? 'R' : 'L');
+      // (3 abertos 2 dentro) o bloco já ocupado pelo outro grandalhão: fica no dunker
+      if (fm && !this.slotFree(m.slot, p)) m.slot = this.nearestFree(p, POST_SPOTS) || m.slot;
     }
   }
 
@@ -132,7 +227,11 @@ export default class MotionOffense {
     const h = this.handler();
 
     // Reação à infiltração: perto do condutor que ataca a cesta -> abre para o canto
-    if (h && h !== p && distToBasket(h, g.dir) < 100 && Math.hypot(h.x - p.x, h.y - p.y) < 55 && m.action !== 'cut') {
+    if (h && h !== p && distToBasket(h, g.dir) < 100 && Math.hypot(h.x - p.x, h.y - p.y) < 55 && m.action !== 'cut' && this.insideOf(p)) {
+      const dk = h.x < BASKET.x ? 'dunkerR' : 'dunkerL';
+      if (m.slot !== dk && this.slotFree(dk, p)) m.slot = dk;
+      m.action = 'spot';
+    } else if (h && h !== p && distToBasket(h, g.dir) < 100 && Math.hypot(h.x - p.x, h.y - p.y) < 55 && m.action !== 'cut') {
       const corner = h.x < BASKET.x ? 'cornerL' : 'cornerR';
       const alt = h.x < BASKET.x ? 'wingL' : 'wingR';
       m.slot = this.slotFree(corner, p) ? corner : this.slotFree(alt, p) ? alt : this.nearestFree(p) || m.slot;
@@ -179,7 +278,7 @@ export default class MotionOffense {
           if (m.holdT <= 0) {
             m.phase = 2;
             p.body.pushable = true;
-            m.slot = this.nearestFree(p, ['blockL', 'blockR', 'elbowL', 'elbowR', 'dunkerL', 'dunkerR']);
+            m.slot = this.nearestFree(p, this.homeList(p) || ['blockL', 'blockR', 'elbowL', 'elbowR', 'dunkerL', 'dunkerR']);
           }
           return { x: p.x, y: p.y, hold: true };
         }
@@ -202,7 +301,7 @@ export default class MotionOffense {
             p.body.pushable = true;
             m.phase = 1;
             m.t = 2.2;
-            m.slot = this.nearestFree(p, ['blockL', 'blockR', 'dunkerL', 'dunkerR']);
+            m.slot = this.nearestFree(p, this.homeList(p) || ['blockL', 'blockR', 'dunkerL', 'dunkerR']);
           }
           return { x: p.x, y: p.y, hold: true };
         }
@@ -211,6 +310,8 @@ export default class MotionOffense {
       default: {
         const fast = m.fastT > 0;
         if (m.fastT > 0) m.fastT -= dt;
+        const hl = this.homeList(p);
+        if (hl && (!m.slot || !hl.includes(m.slot))) m.slot = this.nearestFree(p, hl) || hl[0];
         return { ...g.slot(m.slot || BASE_SLOTS[p.role]), fast };
       }
     }

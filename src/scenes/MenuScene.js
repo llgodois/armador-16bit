@@ -8,6 +8,7 @@ import PixelText from '../ui/PixelText.js';
 import { drawPanel, makeMenu, drawControls } from '../ui/widgets.js';
 import { sfx } from '../audio/sfx.js';
 import { settings64 } from '../v3d/settings64.js'; // (só usado no 64)
+import { FORMATIONS, formationById } from '../ai/MotionOffense.js';
 
 const ROLE_COLORS = { PG: 0xffe14d, SG: 0x6fa0ff, SF: 0x6dff6d, PF: 0xff9a4d, C: 0xff6bd5 };
 const TAG_COLORS = { BLOQUEIO: 0xff9a4d, ARREMESSO: 0x6dff6d, CORTE: 0x6fa0ff, '1X1': 0xffe14d, INFILTRAR: 0xff6bd5, 'SEM BOLA': 0x3ad6ff, POSTE: 0xc8a2ff };
@@ -80,7 +81,7 @@ export default class MenuScene extends Phaser.Scene {
   // ------------------------------------------------------------ pausa
   buildPause() {
     const x = VIEW.W / 2 - 100;
-    drawPanel(this.g, x, 50, 200, 160, 0xffe14d);
+    drawPanel(this.g, x, 50, 200, this.gs.v64 ? 160 : 174, 0xffe14d);
     new PixelText(this, VIEW.W / 2, 62, 'PAUSADO', { scale: 2, origin: [0.5, 0], color: 0xffe14d });
     const sc = this.gs.score;
     new PixelText(this, VIEW.W / 2, 84, `${this.gs.homeTeam.name} ${sc.home} X ${sc.away} ${this.gs.awayTeam.name}`, { origin: [0.5, 0], color: 0xb8b0d0 });
@@ -104,6 +105,8 @@ export default class MenuScene extends Phaser.Scene {
     const items = [
       { id: 'resume', label: 'CONTINUAR' },
       { id: 'book', label: 'PLAYBOOK' },
+      // (16-bit) formação do ataque livre (ENTER troca)
+      ...(this.gs.v64 ? [] : [{ id: 'formation', label: `ATAQUE: ${formationById(this.gs.formation).name}`, color: 0x6fa0ff }]),
       { id: 'subs', label: 'SUBSTITUICOES' },
       { id: 'timeout', label: `TEMPO TECNICO (${this.gs.timeouts})` },
       // (64: câmera, medidor, botões, vibração, som e controles ficam em CONFIGURACOES)
@@ -134,6 +137,11 @@ export default class MenuScene extends Phaser.Scene {
           return this.scene.restart({ game: this.gs, mode: 'timeout', from: 'pause' });
         case 'settings':
           return this.scene.restart({ game: this.gs, mode: 'settings', from: 'pause' });
+        case 'formation': {
+          const i = FORMATIONS.findIndex((f) => f.id === this.gs.formation);
+          this.gs.setFormation(FORMATIONS[(i + 1) % FORMATIONS.length].id);
+          return m.label(m.index, `ATAQUE: ${formationById(this.gs.formation).name}`);
+        }
         case 'camera': {
           const i = cams.findIndex((c) => c.id === this.gs.camMode);
           this.gs.setCamMode(cams[(i + 1) % cams.length].id);

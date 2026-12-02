@@ -97,6 +97,7 @@ export const CONTROLS = [
     col: 1,
     rows: [
       ['TAB', 'playbook (pausado)'],
+      ['G', 'formacao do ataque'],
       ['ESC R M', 'pausa / replay / som'],
     ],
   },
@@ -151,6 +152,7 @@ export const CONTROLS_PAD = [
     rows: [
       ['START', 'pausa'],
       ['VIEW/SEL.', 'playbook'],
+      ['RB+direc.', 'formacao do ataque'],
     ],
   },
   {

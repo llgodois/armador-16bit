@@ -118,6 +118,7 @@ export default class SelectScene extends Phaser.Scene {
       mode: Math.max(0, MODE_IDS.indexOf(prev.mode || 'pontos')),
       profile: Math.max(0, PROFILE_IDS.indexOf(prev.profile || 'normal')),
       series: 0,
+      mates: prev.matesOnCommand ? 1 : 0,
       homeD: false,
       awayD: false,
     };
@@ -271,15 +272,17 @@ export default class SelectScene extends Phaser.Scene {
       if (dy) c.row = (c.row + dy + rows.length) % rows.length;
       if (dx) {
         const key = rows[c.row];
-        const n = { build: BUILDS.length, profile: PROFILE_IDS.length, diff: DIFF_IDS.length, mode: MODE_IDS.length, series: SERIES.length }[key];
+        const n = { build: BUILDS.length, profile: PROFILE_IDS.length, diff: DIFF_IDS.length, mode: MODE_IDS.length, series: SERIES.length, mates: 2 }[key];
         this.sel[key] = (this.sel[key] + dx + n) % n;
       }
     }
   }
 
   rowsOf() {
-    if (this.survival) return ['profile']; // competitivo: dificuldade fixa no DIFICIL
-    return this.champMode ? ['profile', 'diff', 'mode', 'series'] : ['profile', 'diff', 'mode'];
+    // (16-bit) colegas arremessam sozinhos ou só quando você manda
+    const m = THEME.modern ? [] : ['mates'];
+    if (this.survival) return ['profile', ...m]; // competitivo: dificuldade fixa no DIFICIL
+    return this.champMode ? ['profile', 'diff', 'mode', 'series', ...m] : ['profile', 'diff', 'mode', ...m];
   }
 
   buildOf() {
@@ -361,6 +364,7 @@ export default class SelectScene extends Phaser.Scene {
       diff: DIFF_IDS[this.sel.diff],
       mode: MODE_IDS[this.sel.mode],
       profile: PROFILE_IDS[this.sel.profile],
+      matesOnCommand: !THEME.modern && this.sel.mates === 1,
       street: this.street,
       survival: this.survival,
       survStyle: this.survival && this.survStyle,
@@ -594,16 +598,19 @@ export default class SelectScene extends Phaser.Scene {
       diff: () => ['DIFICULDADE', DIFFICULTY[DIFF_IDS[this.sel.diff]].name, 'Afeta a defesa, os roubos, as dobras e o arremesso do adversario'],
       mode: () => ['MODO', MODES[MODE_IDS[this.sel.mode]].name, MODES[MODE_IDS[this.sel.mode]].desc],
       series: () => ['SERIES DO MATA-MATA', SERIES[this.sel.series] === 1 ? 'Jogo unico' : 'Melhor de 3', 'Quantos jogos tem cada serie'],
+      mates: () => ['COLEGAS ARREMESSAM', this.sel.mates ? 'So quando voce manda' : 'Sozinhos', this.sel.mates ? 'Eles seguram e devolvem: X sem a bola manda arremessar ou atacar' : 'Os colegas decidem sozinhos quando arremessar'],
     };
     rows.forEach((key, i) => {
       const on = i === this.cur.row;
-      const step = rows.length > 3 ? 50 : 64;
+      const step = rows.length > 4 ? 40 : rows.length > 3 ? 50 : 64;
       const y = 40 + i * step;
-      drawPanel(g, 40, y, VIEW.W - 80, step - 6, on ? 0xffe14d : 0x3a3352);
+      drawPanel(g, 40, y, VIEW.W - 80, step - 4, on ? 0xffe14d : 0x3a3352);
       const [title, value, desc] = info[key]();
-      this.T(52, y + 8, title, { color: on ? 0xffe14d : 0x7a7290 });
-      this.T(VIEW.W / 2, y + 20, on ? `<  ${value}  >` : value, { scale: 2, origin: [0.5, 0], color: on ? 0xffffff : 0xb8b0d0 });
-      this.T(VIEW.W / 2, y + (step > 50 ? 40 : 33), desc.slice(0, 64), { origin: [0.5, 0], color: 0xd8d0ee });
+      const small = step < 50;
+      this.T(52, y + (small ? 5 : 8), title, { color: on ? 0xffe14d : 0x7a7290 });
+      if (small) this.T(VIEW.W - 52, y + 5, on ? `<  ${value}  >` : value, { origin: [1, 0], color: on ? 0xffffff : 0xb8b0d0 });
+      else this.T(VIEW.W / 2, y + 20, on ? `<  ${value}  >` : value, { scale: 2, origin: [0.5, 0], color: on ? 0xffffff : 0xb8b0d0 });
+      this.T(VIEW.W / 2, y + (small ? 21 : step > 50 ? 40 : 33), desc.slice(0, 64), { origin: [0.5, 0], color: 0xd8d0ee });
     });
   }
 

@@ -15,6 +15,8 @@ import { nearestN } from './util.js';
 //    jogada chamada -> segue a jogada
 //    senão -> movimentação livre (MotionOffense)
 // =====================================================================
+const doubledNow = (g, p) => !!(g.isDoubled && g.isDoubled(p));
+
 export default class OffenseAI {
   constructor(game) {
     this.game = game;
@@ -136,6 +138,10 @@ export default class OffenseAI {
       return;
     }
 
+    // (16-bit, regra "COLEGAS ARREMESSAM: SO QUANDO VOCE MANDA") sem a sua ordem não arremessa nem infiltra:
+    // segura, gira a bola e devolve para você (X sem a bola = ordem de arremessar/atacar)
+    if (!inBackcourt(p, g.dir) && this.onCommand(p)) return this.waitOrder(p, dt, doubledNow(g, p));
+
     // Transição: subir a bola
     if (inBackcourt(p, g.dir)) {
       const pg = g.offTeam[0];
@@ -192,6 +198,42 @@ export default class OffenseAI {
         g.doPass(p, t);
         if (close) g.floatText(p.x, p.y - p.headY - 6, 'MAO EM MAO', 0x6fa0ff);
         return;
+      }
+    }
+  }
+
+  onCommand(p) {
+    const g = this.game;
+    return !!(g.matesOnCommand && !g.v64 && p.team === 'home' && p !== g.user && g.orderedHolder !== p);
+  }
+  waitOrder(p, dt, doubled) {
+    const g = this.game;
+    p.drive = null;
+    this.probe(p, dt);
+    if (p.decideTimer > 0) return;
+    p.decideTimer = rand(0.5, 0.9);
+    p.holdN = (p.holdN || 0) + 1;
+    const u = g.user;
+    // devolve para você depois de segurar um pouco (ou na hora, se estiver dobrado)
+    if (u && (doubled || p.holdN >= 2) && g.laneRisk(p, u) > 9) {
+      p.holdN = 0;
+      return g.doPass(p, u);
+    }
+    // dobrado e você marcado: o melhor passe livre
+    if (doubled) {
+      let best = null;
+      let bs = 0.4;
+      for (const t of g.offTeam) {
+        if (t === p) continue;
+        const s = this.passScore(p, t);
+        if (s > bs) {
+          bs = s;
+          best = t;
+        }
+      }
+      if (best) {
+        p.holdN = 0;
+        g.doPass(p, best);
       }
     }
   }
