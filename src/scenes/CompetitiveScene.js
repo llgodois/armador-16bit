@@ -10,7 +10,7 @@ import { THEME } from '../ui/theme.js';
 import { pageShop, pageItems } from '../game/shopPages.js';
 
 // Sobrevivência TREINADOR: liga/desliga o modo no menu e no ranking
-export const COACH_ON = true;
+export const COACH_ON = false;
 import { checkHandlers } from '../game/handlers.js';
 import { pageHire, pageDreamGoals, rollOffers, checkDreamGoals, HIRE_MIN, lastName, lineupShort } from '../game/dreamHire.js';
 
