@@ -12,7 +12,7 @@ import { pageShop, pageItems } from '../game/shopPages.js';
 // Sobrevivência TREINADOR: liga/desliga o modo no menu e no ranking
 export const COACH_ON = false;
 import { checkHandlers } from '../game/handlers.js';
-import { pageHire, pageDreamGoals, rollOffers, checkDreamGoals, HIRE_MIN, lastName, lineupShort } from '../game/dreamHire.js';
+import { pageHire, rollOffers, HIRE_MIN, lastName, lineupShort } from '../game/dreamHire.js';
 
 // =====================================================================
 //  COMPETITIVO — SOBREVIVÊNCIA: só posses de ataque, 3 vidas.
@@ -47,7 +47,7 @@ export default class CompetitiveScene extends Phaser.Scene {
     kb.on('keydown-ENTER', () => this.onEnter && this.onEnter());
     kb.on('keydown-ESC', () => (this.page === 'menu' ? this.scene.start('Title') : this.scene.restart({ page: 'menu' })));
     if (this.result) return this.pageResult();
-    ({ menu: () => this.pageMenu(), ranking: () => this.pageRanking(), legends: () => this.pageLegends(), shop: () => pageShop(this), items: () => pageItems(this), hire: () => pageHire(this), dreamgoals: () => pageDreamGoals(this) })[this.page]();
+    ({ menu: () => this.pageMenu(), ranking: () => this.pageRanking(), legends: () => this.pageLegends(), shop: () => pageShop(this), items: () => pageItems(this), hire: () => pageHire(this) })[this.page]();
   }
 
   T(x, y, s, o = {}) {
@@ -104,7 +104,6 @@ export default class CompetitiveScene extends Phaser.Scene {
       { label: 'DREAM TEAM', color: 0xffd23a, lines: ['CONTRA O DREAM TEAM 92: CARTAS DOURADAS', 'JORDAN, MAGIC, BIRD, MALONE, EWING...', 'ESCOLHA SEU TIME  -  RANKING E TIMES PROPRIOS'] },
       { label: 'RANKING', color: 0x6fa0ff, lines: ['OS MELHORES DE CADA MODO', 'CLASSICO, ESTILO, PONTOS, TEMPO, COM ITENS E DREAM'] },
       { label: 'LENDAS', color: 0xff6bd5, lines: ['CUMPRA DESAFIOS PARA LIBERAR LENDAS', 'E JOGUE COM ELAS NO SEU TIME'] },
-      { label: 'DESAFIOS DREAM', color: 0xffd23a, lines: ['METAS BEM DIFICEIS DO MODO DREAM TEAM', 'CADA UMA LIBERA UM CRAQUE (JORDAN, KOBE, BIRD...)', 'PARA O MONTE SEU TIME'] },
       { label: 'LOJA', color: 0x3ad6ff, lines: ['SKINS: TENIS, MUNHEQUEIRA, BOLA, QUADRA, UNIFORME', 'VALEM EM TODOS OS MODOS', 'ITENS: PARA USAR NO MODO COM ITENS'] },
       { label: 'VOLTAR', color: 0xb8b0d0, lines: ['VOLTA PARA A TELA INICIAL'] },
     ];
@@ -160,7 +159,6 @@ export default class CompetitiveScene extends Phaser.Scene {
         'DREAM TEAM': () => this.scene.start('Select', { survival: true, survDream: true }),
         RANKING: () => this.scene.restart({ page: 'ranking' }),
         LENDAS: () => this.scene.restart({ page: 'legends' }),
-        'DESAFIOS DREAM': () => this.scene.restart({ page: 'dreamgoals' }),
         LOJA: () => this.scene.restart({ page: 'shop' }),
       }[OPTS[at].label];
       if (act) act();
@@ -358,9 +356,8 @@ export default class CompetitiveScene extends Phaser.Scene {
       teams = r.sources ? [...new Set(r.sources)].flatMap((id) => recordTeamScore(p, id, r.score, umode)) : recordTeamScore(p, r.team, THEME.modern ? base : r.score, umode);
       // (16-bit) condutores: desafio numa partida, com o time dele, liberando só neste modo
       if (!THEME.modern && !r.dream) bhGot = checkHandlers(p, r, umode);
-      // DREAM TEAM: desafios de jogador e a contratação (escolher 1 de 3)
+      // DREAM TEAM: a contratação (escolher 1 de 3). Os Desafios Dream saíram do jogo.
       if (r.dream) {
-        dreamGot = checkDreamGoals(p, r);
         this.hireOffers = rollOffers(p, r.score);
       }
     }
