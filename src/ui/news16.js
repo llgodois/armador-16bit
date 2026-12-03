@@ -12,7 +12,7 @@ const NEWS_HTML = `
 <header>
   <div class="kicker">ARMADOR 16-BIT · 2 DE DEZEMBRO DE 2026</div>
   <h1>Novidades do Armador</h1>
-  <p class="lead">Tudo o que entrou no jogo hoje: recalibração, 36 condutores para jogar de armador, o modo Tempo, o seu jogador da carreira no Competitivo, formações de ataque e uma defesa que lê o que você faz.</p>
+  <p class="lead">Tudo o que entrou no jogo hoje: recalibração, 36 condutores para jogar de armador, o modo Tempo, o seu jogador da carreira no Competitivo, formações de ataque e uma defesa que lê o que você faz (agora também cola em quem chuta de 3 toda hora).</p>
 </header>
 
 <section>
@@ -160,7 +160,7 @@ const NEWS_HTML = `
 </section>
 
 <section>
-  <h2>9. A defesa lê o que você faz</h2>
+  <h2>9. A defesa lê o que você faz <span class="key">ATUALIZADO</span></h2>
   <h3>Lê a sua formação</h3>
   <p>Depois de algumas posses seguidas na mesma formação (5 no fácil, 3 no normal, 2 no difícil e no Competitivo), o técnico deles responde. Trocar de formação zera a leitura.</p>
   <div class="scroll"><table>
