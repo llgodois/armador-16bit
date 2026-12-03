@@ -132,13 +132,16 @@ export default class DefenseAI {
     const press = this.scheme().press && inBackcourt(realMan, g.dir);
     let gap = hasBall ? (shooter || press ? DEFENSE.shooterBallGap : DEFENSE.ballGap) : DEFENSE.offGap * (shooter || press ? 0.75 : 1);
     if (hasBall && nonShooter && isThree(realMan, g.dir) && !press) gap += 8;
+    // (16-bit) leram o seu arremesso de 3: colam em você
+    const tr = realMan === g.user && g.threeRead ? g.threeRead() : 0;
+    if (hasBall && tr > 0) gap = Math.max(5, gap - 5 * tr);
     gap = Math.min(gap, len * 0.6);
     let x = man.x + dx * gap;
     let y = man.y + dy * gap;
     // Negação: atirador perigoso sem a bola perto da linha -> o defensor fica na linha do passe
     // (sinal visual "!" no HUD; leitura: corte pelas costas)
     d.denying = false;
-    if (!hasBall && !ignoreHelp && shooter && ball.state === 'held' && isThree(realMan, g.dir)) {
+    if (!hasBall && !ignoreHelp && (shooter || tr >= 0.6) && ball.state === 'held' && isThree(realMan, g.dir)) {
       d.denying = true;
       return { x: lerp(man.x, ball.x, 0.22), y: lerp(man.y, ball.y, 0.22) };
     }
@@ -333,7 +336,8 @@ export default class DefenseAI {
       const man = this.assign.get(d);
       if (!man) continue;
       d.transT = Math.max(0, (d.transT || 0) - dt);
-      const k = 1 - Math.exp(-dt / (DEFENSE.reaction / (d.skills.defense * this.diff('def'))));
+      const trd = man === g.user && g.threeRead ? g.threeRead() : 0;
+      const k = 1 - Math.exp(-dt / (DEFENSE.reaction / (d.skills.defense * this.diff('def') * (1 + 1.5 * trd))));
       if (!d.track) d.track = { x: man.x, y: man.y };
       d.track.x += (man.x - d.track.x) * k;
       d.track.y = man.y;
@@ -388,7 +392,7 @@ export default class DefenseAI {
         const l = Math.hypot(dx, dy) || 1;
         target = { x: handler.x + (dx / l) * 10, y: handler.y + (dy / l) * 10 };
         want = true;
-      } else if (sc.zone && !inBackcourt(ball, g.dir)) {
+      } else if (sc.zone && !inBackcourt(ball, g.dir) && !(man === g.user && trd >= 0.3)) {
         const z = this.zoneSpot(d, handler);
         target = z.pos;
         if (z.man === handler && handler) this.trySteal(d, handler);
@@ -396,8 +400,8 @@ export default class DefenseAI {
         target = this.guardSpot(d);
         // cobertura do pick and roll pelo marcador do bloqueador
         if (this.pnr && this.pnr.screener === man && handler) {
-          if (sc.pnr === 'drop') target = { x: lerp(B.x, handler.x, 0.4), y: lerp(B.y, handler.y, 0.4) };
-          else if (sc.pnr === 'hedge' && this.pnr.t < 0.9) {
+          if (sc.pnr === 'drop' && !(handler === g.user && trd >= 0.3)) target = { x: lerp(B.x, handler.x, 0.4), y: lerp(B.y, handler.y, 0.4) };
+          else if ((sc.pnr === 'hedge' || (handler === g.user && trd >= 0.3)) && this.pnr.t < 0.9) {
             const dx = B.x - handler.x;
             const dy = B.y - handler.y;
             const l = Math.hypot(dx, dy) || 1;
@@ -407,7 +411,8 @@ export default class DefenseAI {
         }
         const gap = Math.hypot(d.x - man.x, d.y - man.y);
         if (handler === man) {
-          if (gap > DEFENSE.ballGap * 1.8) speed *= DEFENSE.closeoutMult * (man.r.three >= 85 ? 1.1 : 1);
+          if (gap > DEFENSE.ballGap * 1.8) speed *= DEFENSE.closeoutMult * (man.r.three >= 85 ? 1.1 : 1) * (1 + 0.25 * trd);
+          if (trd > 0 && gap > DEFENSE.ballGap) want = true; // corre para fechar no seu arremesso
           // quem tem a bola acelerou (sprint): o marcador acelera junto, se tiver gás
           const mv = man.body.velocity;
           if (man.sprinting || Math.hypot(mv.x, mv.y) > 85) want = true;

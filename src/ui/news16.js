@@ -5,7 +5,7 @@
 //  Para uma leva nova: troque NEWS_VERSION e o conteúdo de NEWS_HTML.
 //  (Durante a partida o ícone se esconde para não cobrir o placar.)
 // =====================================================================
-export const NEWS_VERSION = '2026-12-02';
+export const NEWS_VERSION = '2026-12-02b';
 const SEEN_KEY = 'armador_news_seen';
 
 const NEWS_HTML = `
@@ -176,6 +176,13 @@ const NEWS_HTML = `
     <li>Repetiu a infiltração (no 5 ABERTOS ela percebe mais cedo)? A defesa <span class="key">afunda e fecha o garrafão</span>, e a ajuda chega de mais longe.</li>
     <li>No máximo, até quem marca chutador sai para ajudar. Aí o passe para fora fica livre.</li>
     <li>Ao variar com arremessos de fora, o garrafão abre de novo. Os avisos aparecem na tela.</li>
+  </ul>
+  <h3>Chutar de 3 toda hora: eles colam em você</h3>
+  <ul>
+    <li>A partir da 2ª bola de 3 seguida, o seu marcador <span class="key">cola</span>, acompanha melhor o drible lateral e corre para contestar.</li>
+    <li>Na posse seguinte não tem mais zona nem pivô recuado no pick and roll. Eles dobram em você, fazem hedge ou trocam. Se jogarem zona, um marcador fica só em você.</li>
+    <li>O arremesso verde precisa de mais espaço, e com a leitura completa (4 bolas de 3 seguidas) <span class="key">deixa de ser garantido</span>. Cada bola de 3 repetida cai até -35%.</li>
+    <li>Cada infiltração, meia distância ou ponte aérea diminui a leitura. Bolas de 3 dos colegas também contam.</li>
   </ul>
 </section>
 

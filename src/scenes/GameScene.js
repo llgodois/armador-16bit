@@ -896,8 +896,8 @@ export default class GameScene extends Phaser.Scene {
   repMult(p, kind) {
     if (this.v64 || p.team !== 'home') return 1;
     const st = this.repStep(kind);
-    const per = { alley: 0.12, drive: 0.06, mid: 0.04, three: 0.04 }[kind];
-    const min = { alley: 0.4, drive: 0.7, mid: 0.8, three: 0.8 }[kind];
+    const per = { alley: 0.12, drive: 0.06, mid: 0.04, three: 0.07 }[kind];
+    const min = { alley: 0.4, drive: 0.7, mid: 0.8, three: 0.65 }[kind];
     return Math.max(min, 1 - per * st);
   }
 
@@ -988,7 +988,18 @@ export default class GameScene extends Phaser.Scene {
     if (this.track) this.track.schemes[this.oppScheme.id] = (this.track.schemes[this.oppScheme.id] || 0) + 1;
     const hot = this.userStreak >= 2;
     this.oppDisguise = null;
-    if (hot) this.oppScheme = schemeById(Math.random() < 0.5 ? 'blitz' : 'zone');
+    // (16-bit) você chutando de 3 toda hora: nada de zona nem de pivô recuado; colam e dobram no seu arremesso
+    if (this.threeRead() >= 0.3) {
+      const r = Math.random();
+      this.oppScheme = schemeById(r < 0.45 ? 'blitz' : r < 0.75 ? 'hedge' : 'switch');
+      if (!this.threeWarned) {
+        this.threeWarned = true;
+        this.time.delayedCall(300, () => this.events.emit('toast', 'ELES VAO COLAR NO SEU ARREMESSO DE 3: INFILTRE OU SOLTE A BOLA!', 0xff9a4d));
+      }
+      return;
+    }
+    if (this.threeWarned && this.threeRead() === 0) this.threeWarned = false;
+    if (hot) this.oppScheme = schemeById(Math.random() < 0.5 || (this.rep && this.rep.three >= 1) ? 'blitz' : 'zone');
     else if (this.oppDefPoss % 3 === 0 || Math.random() < 0.15) {
       const w = { man: 3, switch: 2, hedge: 2, blitz: 1, zone: 1.5, press: 0.8 };
       if (this.oppFav) w[this.oppFav] += 3; // no campeonato, o time usa mais a defesa favorita (scout)
@@ -1032,6 +1043,14 @@ export default class GameScene extends Phaser.Scene {
       );
     }
     return true;
+  }
+
+  // (16-bit) bolas de 3 repetidas: 0 = normal, 1 = a defesa vive colada no seu arremesso.
+  // Sobe a partir da 2a bola de 3 seguida; cai quando você varia (infiltração, meia, ponte aérea).
+  threeRead() {
+    if (this.v64 || this.offSide !== 'home') return 0;
+    const n = (this.rep && this.rep.three) || 0;
+    return clamp((n - 1) / 3, 0, 1);
   }
 
   // (16-bit) infiltração repetida: a defesa afunda e fecha o garrafão (0 = normal, 1 = garrafão fechado).
@@ -3120,7 +3139,9 @@ export default class GameScene extends Phaser.Scene {
     const three = isThree(shooter, this.dir);
     const r = shooter.r || { three: 70, mid: 70 };
     const good = (three ? r.three : r.mid) >= SHOT.greenRating;
-    const open = this.nearestDefenderDist(shooter) >= SHOT.greenOpenDist;
+    const tr = three && shooter === this.user ? this.threeRead() : 0;
+    if (tr >= 1) return false;
+    const open = this.nearestDefenderDist(shooter) >= SHOT.greenOpenDist + 10 * tr;
     const range = distToBasket(shooter, this.dir) <= SHOT.greenMaxDist;
     return good && open && range;
   }
