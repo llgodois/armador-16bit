@@ -2,19 +2,45 @@
 //  NOVIDADES (16-bit): ícone de mensagem no canto inferior direito.
 //  Com novidade não lida, saem bolinhas de basquete subindo a tela. Clicou (ou abriu pelo controle),
 //  a notificação some — o ícone fica, para reler quando quiser.
-//  Para uma leva nova: troque NEWS_VERSION e o conteúdo de NEWS_HTML.
+//  Para uma leva nova: adicione um dia no topo de DAYS.
 //  (Durante a partida o ícone se esconde para não cobrir o placar.)
 // =====================================================================
-export const NEWS_VERSION = '2026-12-04';
 const SEEN_KEY = 'armador_news_seen';
 
-const NEWS_HTML = `
-<header>
-  <div class="kicker">ARMADOR 16-BIT · 2 DE DEZEMBRO DE 2026</div>
-  <h1>Novidades do Armador</h1>
-  <p class="lead">Tudo o que entrou no jogo hoje: recalibração, 36 condutores para jogar de armador, o modo Tempo, o seu jogador da carreira no Competitivo, formações de ataque e uma defesa que lê o que você faz (agora também cola em quem chuta de 3 toda hora). <span class="key">Novo em 4/12:</span> arremesso depois do bloqueio e colegas que ajudam na sua infiltração (seção 10).</p>
-</header>
+// Uma entrada por dia, a MAIS NOVA PRIMEIRO. A primeira aparece ao abrir; as outras ficam em "DIAS ANTERIORES".
+// Leva nova: adicione um dia no topo (date = 'aaaa-mm-dd'); o ícone volta a soltar bolinhas sozinho.
+const DAYS = [
+  {
+    date: '2026-12-04',
+    label: '4 DE DEZEMBRO DE 2026',
+    title: 'Arremesso e infiltração',
+    lead: 'O arremesso depois do bloqueio ficou justo e os colegas agora ajudam quando você ataca a cesta.',
+    html: `
+<section>
+  <h2>1. Arremesso depois do bloqueio</h2>
+  <ul>
+    <li>A marcação conta como estava no <span class="key">começo do arremesso</span>. Quem estava longe só fecha o que correria em um arremesso de verdade (cerca de 0,3 s).</li>
+    <li>Só dá toco quem já estava perto quando você começou a arremessar. Quem vem da ajuda só atrapalha a mão.</li>
+    <li>Ninguém rouba a bola no meio do arremesso, a não ser quem já estava colado em você.</li>
+    <li>Ainda vale: se o seu marcador passa por baixo do bloqueio ou troca e fica perto, ele contesta e dá toco. E soltar <span class="key">TARDE</span> dá tempo para o defensor chegar.</li>
+  </ul>
+</section>
 
+<section>
+  <h2>2. Colega no garrafão na sua infiltração</h2>
+  <ul>
+    <li>Você ainda longe da cesta e o colega perto: ele sobe e põe um <span class="key">bloqueio rápido</span> ao lado do seu marcador. Passe pelo lado dele e depois ele rola para a cesta.</li>
+    <li>Você já perto: ele <span class="key">sai do seu caminho</span>. Os grandalhões vão para o lado oposto, perto da tabela, e os outros vão para o canto. O marcador dele vai junto ou fica sozinho; se ficar para ajudar em você, o passe curto ou a ponte aérea fica livre.</li>
+  </ul>
+</section>
+`,
+  },
+  {
+    date: '2026-12-02',
+    label: '2 DE DEZEMBRO DE 2026',
+    title: 'Recalibração, condutores, modo Tempo e mais',
+    lead: 'Recalibração, 36 condutores para jogar de armador, o modo Tempo, o seu jogador da carreira no Competitivo, formações de ataque e uma defesa que lê o que você faz (e cola em quem chuta de 3 toda hora).',
+    html: `
 <section>
   <h2>1. Recalibração</h2>
   <h3>Jogadores históricos</h3>
@@ -160,7 +186,7 @@ const NEWS_HTML = `
 </section>
 
 <section>
-  <h2>9. A defesa lê o que você faz <span class="key">ATUALIZADO</span></h2>
+  <h2>9. A defesa lê o que você faz</h2>
   <h3>Lê a sua formação</h3>
   <p>Depois de algumas posses seguidas na mesma formação (5 no fácil, 3 no normal, 2 no difícil e no Competitivo), o técnico deles responde. Trocar de formação zera a leitura.</p>
   <div class="scroll"><table>
@@ -185,25 +211,30 @@ const NEWS_HTML = `
     <li>Cada infiltração, meia distância ou ponte aérea diminui a leitura. Bolas de 3 dos colegas também contam.</li>
   </ul>
 </section>
-
-<section>
-  <h2>10. Arremesso e infiltração <span class="key">NOVO 4/12</span></h2>
-  <h3>Arremesso depois do bloqueio</h3>
-  <ul>
-    <li>A marcação conta como estava no <span class="key">começo do arremesso</span>. Quem estava longe só fecha o que correria em um arremesso de verdade (cerca de 0,3 s).</li>
-    <li>Só dá toco quem já estava perto quando você começou a arremessar. Quem vem da ajuda só atrapalha a mão.</li>
-    <li>Ninguém rouba a bola no meio do arremesso, a não ser quem já estava colado em você.</li>
-    <li>Ainda vale: se o seu marcador passa por baixo do bloqueio ou troca e fica perto, ele contesta e dá toco. E soltar <span class="key">TARDE</span> dá tempo para o defensor chegar.</li>
-  </ul>
-  <h3>Colega no garrafão na sua infiltração</h3>
-  <ul>
-    <li>Você ainda longe da cesta e o colega perto: ele sobe e põe um <span class="key">bloqueio rápido</span> ao lado do seu marcador. Passe pelo lado dele e depois ele rola para a cesta.</li>
-    <li>Você já perto: ele <span class="key">sai do seu caminho</span>. Os grandalhões vão para o lado oposto, perto da tabela, e os outros vão para o canto. O marcador dele vai junto ou fica sozinho; se ficar para ajudar em você, o passe curto ou a ponte aérea fica livre.</li>
-  </ul>
-</section>
-
-<footer>Armador 16-bit · llgodois.github.io/armador-16bit · Se aparecer a versão antiga, aperte Ctrl + F5.</footer>
-`;
+`,
+  },
+];
+export const NEWS_VERSION = DAYS[0].date;
+const FOOTER = '<footer>Armador 16-bit · llgodois.github.io/armador-16bit · Se aparecer a versão antiga, aperte Ctrl + F5.</footer>';
+const dayHead = (d, h) => `<header>
+  <div class="kicker">ARMADOR 16-BIT · ${d.label}</div>
+  <${h}>${h === 'h1' ? 'Novidades do Armador' : d.title}</${h}>
+  <p class="lead">${d.lead}</p>
+</header>`;
+// página 1: só o dia mais novo
+const PAGE_NEW = () => `${dayHead(DAYS[0], 'h1')}
+${DAYS[0].html}
+${DAYS.length > 1 ? '<button class="pager" data-go="old">VER DIAS ANTERIORES (Y)</button>' : ''}
+${FOOTER}`;
+// página 2: os dias anteriores, cada um fechado (clique para abrir)
+const PAGE_OLD = () => `<header>
+  <div class="kicker">ARMADOR 16-BIT</div>
+  <h1>Dias anteriores</h1>
+  <p class="lead">Clique em um dia para ver o que entrou.</p>
+</header>
+${DAYS.slice(1).map((d) => `<details class="day"><summary><span class="when">${d.label}</span><span class="what">${d.title}</span></summary><div class="daybody">${d.html}</div></details>`).join('')}
+<button class="pager" data-go="new">VOLTAR PARA AS MAIS NOVAS (Y)</button>
+${FOOTER}`;
 
 const CSS = `
 #news-btn{position:fixed;right:14px;bottom:14px;width:46px;height:46px;z-index:50;cursor:pointer;border:0;padding:0;background:none;opacity:.92;transition:transform .12s}
@@ -242,6 +273,15 @@ const CSS = `
 #news-ov .key{color:#ffe14d;font-weight:700}
 #news-ov footer{color:#9a96b8;font-size:13px;border-top:1px solid #2c2f52;padding-top:16px}
 #news-ov .close{position:sticky;top:0;display:flex;justify-content:flex-end;padding:10px 12px 0;background:linear-gradient(#0b0b14 70%,transparent);z-index:1}
+#news-ov .pager{justify-self:start;font-family:Silkscreen,'Courier New',monospace;font-size:13px;color:#0b0b14;background:#6fa0ff;border:0;padding:8px 12px;cursor:pointer;box-shadow:2px 2px 0 #2c2f52}
+#news-ov details.day{border:1px solid #2c2f52;border-radius:6px;background:#10111f}
+#news-ov details.day summary{cursor:pointer;list-style:none;padding:12px 14px;display:grid;gap:2px}
+#news-ov details.day summary::-webkit-details-marker{display:none}
+#news-ov details.day summary .when{font-family:Silkscreen,'Courier New',monospace;font-size:12px;color:#6fa0ff}
+#news-ov details.day summary .what{color:#ffe14d;font-weight:700}
+#news-ov details.day summary .what::before{content:'+ ';color:#9a96b8}
+#news-ov details.day[open] summary .what::before{content:'- '}
+#news-ov .daybody{display:grid;gap:26px;padding:0 14px 18px}
 #news-ov .close button{font-family:Silkscreen,'Courier New',monospace;font-size:12px;color:#0b0b14;background:#ffe14d;border:0;padding:6px 10px;cursor:pointer;box-shadow:2px 2px 0 #a3231c}
 `;
 
@@ -337,10 +377,21 @@ export function installNews(game) {
     if (ov) return;
     ov = document.createElement('div');
     ov.id = 'news-ov';
-    ov.innerHTML = `<div class="panel" tabindex="0"><div class="close"><button>FECHAR (ESC / B)</button></div><div class="wrap">${NEWS_HTML}</div></div>`;
+    ov.innerHTML = `<div class="panel" tabindex="0"><div class="close"><button>FECHAR (ESC / B)</button></div><div class="wrap"></div></div>`;
     document.body.appendChild(ov);
     const panel = ov.querySelector('.panel');
     panel.focus();
+    const wrap = ov.querySelector('.wrap');
+    let page = 'new';
+    const show = (p) => {
+      if (p === 'old' && DAYS.length < 2) return;
+      page = p;
+      wrap.innerHTML = p === 'old' ? PAGE_OLD() : PAGE_NEW();
+      panel.scrollTop = 0;
+      wrap.querySelectorAll('.pager').forEach((b) => (b.onclick = () => show(b.dataset.go)));
+    };
+    show('new');
+    ov.togglePage = () => show(page === 'new' ? 'old' : 'new');
     ov.querySelector('.close button').onclick = close;
     ov.addEventListener('click', (e) => e.target === ov && close());
     // o jogo não recebe as teclas enquanto o painel está aberto
@@ -352,8 +403,12 @@ export function installNews(game) {
       const pad = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean);
       if (pad) {
         const pressed = [0, 1, 9].some((i) => pad.buttons[i] && pad.buttons[i].pressed);
-        if (!pressed) armed = true;
-        else if (armed) return close();
+        const y = !!(pad.buttons[3] && pad.buttons[3].pressed);
+        if (!pressed && !y) armed = true;
+        else if (armed && y) {
+          armed = false;
+          ov.togglePage();
+        } else if (armed && pressed) return close();
         const dy = (pad.buttons[13] && pad.buttons[13].pressed ? 1 : 0) - (pad.buttons[12] && pad.buttons[12].pressed ? 1 : 0) + (Math.abs(pad.axes[1] || 0) > 0.3 ? pad.axes[1] : 0);
         if (dy) panel.scrollTop += dy * 14;
       }
@@ -368,6 +423,9 @@ export function installNews(game) {
       if (ov && (e.key === 'Escape' || e.key === 'Backspace')) {
         e.stopPropagation();
         close();
+      } else if (ov && (e.key === 'y' || e.key === 'Y')) {
+        e.stopPropagation();
+        ov.togglePage();
       }
     },
     true,
