@@ -45,6 +45,11 @@ const NUM_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT'
 
 // Jogo contínuo em quadra inteira. Casa ataca a cesta de cima, visitante a de baixo.
 // Estados: intro -> live -> final. Depois de cesta há uma reposição curta (this.inbound).
+// (16-bit) arremesso do seu armador: quanto o defensor fecha durante o arremesso (px) e
+// até que distância, no começo do arremesso, ele ainda chega para dar toco
+const SHOT_CLOSE = 45;
+const SHOT_BLOCK_START = 40;
+
 export default class GameScene extends Phaser.Scene {
   constructor() {
     super('Game');
@@ -377,12 +382,23 @@ export default class GameScene extends Phaser.Scene {
   opponentsOf(p) {
     return p.team === 'home' ? this.away : this.home;
   }
+  // (16-bit) no SEU arremesso, a marcação conta como estava no começo do arremesso,
+  // mais o que o defensor corre em ~0,3 s (o tempo de um arremesso de verdade)
+  shotDist(d, p) {
+    const now = courtDist(d, p);
+    const s = this.shotRelease && p === this.user && this.shotSnap ? this.shotSnap.get(d) : undefined;
+    return s === undefined ? now : Math.max(now, s - SHOT_CLOSE);
+  }
+  shotStartDist(d) {
+    const s = this.shotSnap && this.shotSnap.get(d);
+    return s === undefined ? 0 : s;
+  }
   nearestDefender(p) {
     let best = null;
     let bd = Infinity;
     for (const d of this.opponentsOf(p)) {
       if (d.stun > 0) continue;
-      const dd = courtDist(d, p);
+      const dd = this.shotDist(d, p);
       if (dd < bd) {
         bd = dd;
         best = d;
@@ -1944,6 +1960,8 @@ export default class GameScene extends Phaser.Scene {
     if (hasBall && this.btn.K.just && u.crossTimer <= 0 && !this.inbound) {
       if (isLayupZone(u, this.dir)) return this.startLayup(u);
       this.gathering = true;
+      // (16-bit) foto da marcação no começo do arremesso (quem estava longe não chega a tempo)
+      this.shotSnap = this.v64 ? null : new Map(this.opponentsOf(u).map((d) => [d, courtDist(d, u)]));
       u.gatherSpeed = Math.hypot(u.body.velocity.x, u.body.velocity.y); // (64) arremesso em movimento: janela menor
       this.stepBackUsed = false;
       this.meterValue = 0;
@@ -3029,7 +3047,11 @@ export default class GameScene extends Phaser.Scene {
     if (q >= 1) [label, color] = ['VERDE!', 0x6dff6d];
     else if (q >= 0.6) [label, color] = ['BOM', 0xffe14d];
     else [label, color] = [v < SHOT.sweetSpot ? 'CEDO' : 'TARDE', 0xff7b6b];
+    // soltou TARDE: o defensor teve tempo de chegar (vale a marcação de agora)
+    this.shotRelease = !this.v64 && v <= SHOT.sweetSpot + 0.12;
     this.shoot(u, q, label, color, q >= 1);
+    this.shotRelease = false;
+    this.shotSnap = null;
     this.stepBack = 0;
   }
 
@@ -3110,6 +3132,7 @@ export default class GameScene extends Phaser.Scene {
     if (!blocker) {
       for (const d of this.defTeam) {
         if (d === u || d.stun > 0 || recovering64(this, d)) continue; // levantando não dá toco
+        if (this.shotRelease && shooter === u && this.shotStartDist(d) > SHOT_BLOCK_START) continue; // (16-bit) veio de longe: não chega para o toco
         if (Math.hypot(d.x - shooter.x, d.y - shooter.y) < DEFENSE.blockRange && Math.random() < DEFENSE.blockChance * d.skills.defense * d.skills.blockMult * hf(d) * mult) {
           blocker = d;
           break;

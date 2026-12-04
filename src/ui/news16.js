@@ -5,14 +5,14 @@
 //  Para uma leva nova: troque NEWS_VERSION e o conteúdo de NEWS_HTML.
 //  (Durante a partida o ícone se esconde para não cobrir o placar.)
 // =====================================================================
-export const NEWS_VERSION = '2026-12-02b';
+export const NEWS_VERSION = '2026-12-04';
 const SEEN_KEY = 'armador_news_seen';
 
 const NEWS_HTML = `
 <header>
   <div class="kicker">ARMADOR 16-BIT · 2 DE DEZEMBRO DE 2026</div>
   <h1>Novidades do Armador</h1>
-  <p class="lead">Tudo o que entrou no jogo hoje: recalibração, 36 condutores para jogar de armador, o modo Tempo, o seu jogador da carreira no Competitivo, formações de ataque e uma defesa que lê o que você faz (agora também cola em quem chuta de 3 toda hora).</p>
+  <p class="lead">Tudo o que entrou no jogo hoje: recalibração, 36 condutores para jogar de armador, o modo Tempo, o seu jogador da carreira no Competitivo, formações de ataque e uma defesa que lê o que você faz (agora também cola em quem chuta de 3 toda hora). <span class="key">Novo em 4/12:</span> arremesso depois do bloqueio e colegas que ajudam na sua infiltração (seção 10).</p>
 </header>
 
 <section>
@@ -183,6 +183,22 @@ const NEWS_HTML = `
     <li>Na posse seguinte não tem mais zona nem pivô recuado no pick and roll. Eles dobram em você, fazem hedge ou trocam. Se jogarem zona, um marcador fica só em você.</li>
     <li>O arremesso verde precisa de mais espaço, e com a leitura completa (4 bolas de 3 seguidas) <span class="key">deixa de ser garantido</span>. Cada bola de 3 repetida cai até -35%.</li>
     <li>Cada infiltração, meia distância ou ponte aérea diminui a leitura. Bolas de 3 dos colegas também contam.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>10. Arremesso e infiltração <span class="key">NOVO 4/12</span></h2>
+  <h3>Arremesso depois do bloqueio</h3>
+  <ul>
+    <li>A marcação conta como estava no <span class="key">começo do arremesso</span>. Quem estava longe só fecha o que correria em um arremesso de verdade (cerca de 0,3 s).</li>
+    <li>Só dá toco quem já estava perto quando você começou a arremessar. Quem vem da ajuda só atrapalha a mão.</li>
+    <li>Ninguém rouba a bola no meio do arremesso, a não ser quem já estava colado em você.</li>
+    <li>Ainda vale: se o seu marcador passa por baixo do bloqueio ou troca e fica perto, ele contesta e dá toco. E soltar <span class="key">TARDE</span> dá tempo para o defensor chegar.</li>
+  </ul>
+  <h3>Colega no garrafão na sua infiltração</h3>
+  <ul>
+    <li>Você ainda longe da cesta e o colega perto: ele sobe e põe um <span class="key">bloqueio rápido</span> ao lado do seu marcador. Passe pelo lado dele e depois ele rola para a cesta.</li>
+    <li>Você já perto: ele <span class="key">sai do seu caminho</span>. Os grandalhões vão para o lado oposto, perto da tabela, e os outros vão para o canto. O marcador dele vai junto ou fica sozinho; se ficar para ajudar em você, o passe curto ou a ponte aérea fica livre.</li>
   </ul>
 </section>
 

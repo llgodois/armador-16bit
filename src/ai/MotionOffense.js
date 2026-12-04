@@ -1,5 +1,5 @@
 import { BASKET, OFFENSE } from '../config.js';
-import { courtDist, distToBasket, rand, canon } from '../utils/math.js';
+import { courtDist, distToBasket, rand, canon, closestOnSegment } from '../utils/math.js';
 import { SLOTS, PERIMETER, BASE_SLOTS } from '../plays/spots.js';
 
 // =====================================================================
@@ -226,6 +226,10 @@ export default class MotionOffense {
     m.t -= dt;
     const h = this.handler();
 
+    // (16-bit) você ataca a cesta: quem está no garrafão não fica parado no seu caminho
+    const dr = this.userDrive(p, h, dt);
+    if (dr) return dr;
+
     // Reação à infiltração: perto do condutor que ataca a cesta -> abre para o canto
     if (h && h !== p && distToBasket(h, g.dir) < 100 && Math.hypot(h.x - p.x, h.y - p.y) < 55 && m.action !== 'cut' && this.insideOf(p)) {
       const dk = h.x < BASKET.x ? 'dunkerR' : 'dunkerL';
@@ -315,6 +319,93 @@ export default class MotionOffense {
         return { ...g.slot(m.slot || BASE_SLOTS[p.role]), fast };
       }
     }
+  }
+
+  // (16-bit) SUA infiltração com um colega no garrafão (ou no seu caminho):
+  //   você ainda longe e ele perto do seu marcador -> bloqueio rápido no marcador e rola para a cesta
+  //   senão -> sai do caminho: grandalhão para o dunker do outro lado, os outros para o canto (puxa a marcação)
+  userDrive(p, h, dt) {
+    const g = this.game;
+    const m = p.motion;
+    if (g.v64 || !h || h !== g.user || p === h || g.offSide !== 'home' || g.ball.holder !== h) {
+      m.drv = null;
+      return null;
+    }
+    const B = g.basket;
+    const dh = Math.hypot(h.x - B.x, h.y - B.y);
+    if (!m.drv) {
+      const v = h.body.velocity;
+      const toward = ((B.x - h.x) * v.x + (B.y - h.y) * v.y) / (dh || 1); // velocidade em direção à cesta
+      if (!(toward > 50 && dh < 200 && dh > 30)) return null;
+      const lane = closestOnSegment(p, h, B);
+      const inPaint = Math.hypot(p.x - B.x, p.y - B.y) < 72 || (lane.t > 0.05 && lane.t < 1 && lane.d < 26);
+      if (!inPaint) return null;
+      const hd = g.defenderOf(h);
+      const screen = hd && dh > 105 && hd.distTo(h) < 32 && Math.hypot(p.x - hd.x, p.y - hd.y) < 140;
+      m.drv = { kind: screen ? 'screen' : 'clear', t: 1.8, hd, spot: null, side: 0 };
+      if (!screen) m.drv.spot = this.clearSpot(p, h);
+    }
+    const d = m.drv;
+    d.t -= dt;
+    if (d.t <= 0) {
+      m.drv = null;
+      m.t = 0.6;
+      return null;
+    }
+    if (d.kind === 'screen') {
+      const hd = d.hd;
+      // o marcador já ficou para trás (ou você passou do bloqueio): rola para a cesta
+      const past = Math.hypot(h.x - B.x, h.y - B.y) < Math.hypot(p.x - B.x, p.y - B.y) - 6;
+      if (d.set && (past || d.t < 0.2)) {
+        d.kind = 'roll';
+        d.t = 1.2;
+        d.spot = this.clearSpot(p, h, true);
+        return { ...d.spot, fast: true };
+      }
+      // ao lado do marcador (como no pick and roll), do lado para onde você vai
+      const dx = B.x - h.x;
+      const dy = B.y - h.y;
+      const l = Math.hypot(dx, dy) || 1;
+      const px = -dy / l;
+      const py = dx / l;
+      if (!d.side) {
+        const lat = h.body.velocity.x * px + h.body.velocity.y * py;
+        // do lado para onde você corta (parado: do lado de onde o colega vem)
+        d.side = Math.abs(lat) > 20 ? Math.sign(lat) : (p.x - hd.x) * px + (p.y - hd.y) * py >= 0 ? 1 : -1;
+      }
+      const spot = { x: hd.x + px * d.side * 10, y: hd.y + py * d.side * 10 + 3 * g.dir };
+      if (d.set || Math.hypot(p.x - spot.x, p.y - spot.y) < 9) {
+        if (!d.set) {
+          g.floatText(p.x, p.y - p.headY - 8, 'BLOQUEIO', 0x6fa0ff);
+          d.t = Math.max(d.t, 1.2);
+        }
+        d.set = true;
+        return { x: p.x, y: p.y, hold: true };
+      }
+      return { ...spot, fast: true };
+    }
+    return { ...d.spot, fast: true };
+  }
+  // para onde sair: grandalhão (ou quem rola) -> dunker longe de você; os outros -> canto longe do seu caminho
+  clearSpot(p, h, big = false) {
+    const g = this.game;
+    const B = g.basket;
+    const inside = big || p.role === 'C' || p.role === 'PF' || this.insideOf(p);
+    const names = inside ? ['dunkerL', 'dunkerR'] : ['cornerL', 'cornerR', 'wingL', 'wingR'];
+    let best = null;
+    let bs = -Infinity;
+    for (const n of names) {
+      const sp = g.slot(n);
+      const lane = closestOnSegment(sp, h, B).d;
+      const sc = Math.min(lane, 60) * 2 - Math.hypot(sp.x - p.x, sp.y - p.y) * 0.5;
+      if (sc > bs) {
+        bs = sc;
+        best = n;
+      }
+    }
+    p.motion.slot = best;
+    p.motion.action = 'spot';
+    return g.slot(best);
   }
 
   // Libera bloqueios (usado ao mudar de posse/jogada).
