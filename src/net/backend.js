@@ -135,10 +135,26 @@ export async function submitScore(entry) {
 
 // mode: 'estilo' | 'classico' | null (16-bit: o Competitivo ESTILO tem ranking próprio, marcado no campo pg)
 const STYLE_TAG = ' | ESTILO';
-export async function topScores(limit = 10, mode = null) {
-  const f =
+// (16-bit) em que lugar do ranking do modo esta pontuação entraria (antes de salvar). Empate: quem fez antes fica na frente.
+// Retorna 1..5, ou 0 se ficar fora do TOP 5 (ou sem conexão).
+export async function placeOf(score, mode) {
+  if (isOnline()) {
+    try {
+      const rows = await rest(`${T.scores}?select=score&score=gte.${score}&order=score.desc&limit=5${modeFilter(mode)}`);
+      return rows.length < 5 ? rows.length + 1 : 0;
+    } catch {
+      return 0;
+    }
+  }
+  const rows = (await topScores(100, mode)) || [];
+  const n = rows.filter((r) => r.score >= score).length;
+  return n < 5 ? n + 1 : 0;
+}
+const modeFilter = (mode) =>
     mode === 'estilo' ? '&pg=like.*%7C%20ESTILO' : mode === 'pontos' ? '&pg=like.*%7C%20PONTOS' : mode === 'itens' ? '&pg=like.*%7C%20ITENS' : mode === 'dream' ? '&pg=like.*%7C%20DREAM' : mode === 'treinador' ? '&pg=like.*%7C%20TREINADOR' : mode === 'tempo' ? '&pg=like.*%7C%20TEMPO'
       : mode === 'classico' ? '&pg=not.like.*%7C%20ESTILO&pg=not.like.*%7C%20PONTOS&pg=not.like.*%7C%20ITENS&pg=not.like.*%7C%20DREAM&pg=not.like.*%7C%20TREINADOR&pg=not.like.*%7C%20TEMPO' : '';
+export async function topScores(limit = 10, mode = null) {
+  const f = modeFilter(mode);
   if (isOnline()) {
     try {
       return await rest(`${T.scores}?select=name,score,baskets,assists,pg,created_at&order=score.desc,created_at.asc&limit=${limit}${f}`);

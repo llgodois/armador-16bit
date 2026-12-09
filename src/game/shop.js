@@ -10,6 +10,7 @@
 // subindo 10 mil; capacetes de 30 mil subindo 10 mil; quadra e uniforme de 50 mil subindo 20 mil (uniformes de seleção: cores fixas). (a lista já vem do mais barato)
 import { FANTASIAS, HELMETS_FANT } from './costumes.js';
 import { BARCELONA_PAL, SPECIAL_COURTS } from '../art/sprites.js';
+import { GREEN_FX, goalReached } from './greenFx.js';
 
 const K = 1000;
 
@@ -21,6 +22,7 @@ export const SKIN_CATS = [
   { id: 'quadra', name: 'QUADRA' },
   { id: 'uniforme', name: 'UNIFORME' },
   { id: 'fantasia', name: 'FANTASIA (SO O SEU ARMADOR)' },
+  { id: 'verde', name: 'ANIMACAO DO VERDE' },
 ];
 
 // n = número fixo da skin dentro da categoria (é o que fica salvo como "em uso": nunca renumerar)
@@ -128,7 +130,8 @@ const SPECIAL = [
   ['quadra_paris24', 19, 'ESPECIAL: PARIS 2024', 160, SPECIAL_COURTS.paris24],
   ['quadra_barcelona92', 20, 'ESPECIAL: BARCELONA 92', 180, BARCELONA_PAL],
 ].map(([id, n, name, price, pal]) => ({ id, cat: 'quadra', n, name, price: price * K, pal, fixed: true }));
-export const SKINS = ladder([...BASE_SKINS, ...SPECIAL, ...HELMETS_FANT, ...FANTASIAS]);
+// animações do VERDE (greenFx.js): 5 na loja, 5 por meta de verdes (price 0 + goal)
+export const SKINS = ladder([...BASE_SKINS, ...SPECIAL, ...HELMETS_FANT, ...FANTASIAS, ...GREEN_FX.map((g) => ({ ...g, cat: 'verde', fixed: true }))]);
 
 // Itens de uso único (submodo COM ITENS): escolhidos antes da partida e gastos nela.
 export const ITEMS = [
@@ -142,7 +145,13 @@ export const ITEMS = [
 
 const tb = (p) => (p && p.team_best) || {};
 const adm = (p) => !!(p && String(p.name || '').toUpperCase() === 'ADM');
-export const ownsSkin = (p, id) => adm(p) || !!(p && (p.unlocked || []).includes(`skin:${id}`));
+export const ownsSkin = (p, id) => {
+  if (adm(p)) return true;
+  if (!p) return false;
+  const s = SKINS.find((x) => x.id === id);
+  if (s && s.goal) return goalReached(p, s.goal); // liberada por meta (não se compra)
+  return (p.unlocked || []).includes(`skin:${id}`);
+};
 export const equippedN = (p, cat) => tb(p)[`@eq:${cat}`] || 0;
 export const equippedSkin = (p, cat) => SKINS.find((s) => s.cat === cat && s.n === equippedN(p, cat) && ownsSkin(p, s.id)) || null;
 export const itemCount = (p, id) => (adm(p) ? 9 : tb(p)[`@item:${id}`] || 0);
@@ -159,7 +168,7 @@ export function cosmeticsOf(p) {
 }
 
 export function buySkin(p, skin) {
-  if (!p || ownsSkin(p, skin.id) || p.coins < skin.price) return false;
+  if (!p || skin.goal || ownsSkin(p, skin.id) || p.coins < skin.price) return false;
   p.coins -= skin.price;
   p.unlocked = [...(p.unlocked || []), `skin:${skin.id}`];
   equip(p, skin);

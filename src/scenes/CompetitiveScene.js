@@ -5,7 +5,7 @@ import { drawPanel, makeMenu } from '../ui/widgets.js';
 import { sfx } from '../audio/sfx.js';
 import { LEGENDS } from '../data/legends.js';
 import { UNLOCKS, FREE_LEGENDS, isAdmin, isUnlocked, unlockOf, checkChallenges, recordTeamScore } from '../data/unlocks.js';
-import { saveProfile, submitScore, topScores, isOnline } from '../net/backend.js';
+import { saveProfile, submitScore, topScores, isOnline, placeOf } from '../net/backend.js';
 import { THEME } from '../ui/theme.js';
 import { pageShop, pageItems } from '../game/shopPages.js';
 
@@ -23,6 +23,8 @@ import { pageHire, rollOffers, HIRE_MIN, lastName, lineupShort } from '../game/d
 //  Cada ponto de ranking = 10 moedas. Lendas bloqueadas: desafio ou moedas.
 // =====================================================================
 export const COIN_PER_POINT = 10;
+// (16-bit) entrou no TOP 5 do modo: as moedas da partida são multiplicadas pela posição
+export const PLACE_MULT = { 1: 3, 2: 2, 3: 1.75, 4: 1.5, 5: 1.2 };
 
 export default class CompetitiveScene extends Phaser.Scene {
   constructor() {
@@ -510,7 +512,12 @@ export default class CompetitiveScene extends Phaser.Scene {
     // moedas, recorde, desafios e liberação de times usam a escala clássica (cestas + assistências),
     // senão o modo PONTOS (números maiores) liberaria tudo mais rápido
     const base = r.classic ?? r.score;
-    const coins = base * COIN_PER_POINT * ((r.items || []).includes('dobro') ? 2 : 1);
+    let coins = base * COIN_PER_POINT * ((r.items || []).includes('dobro') ? 2 : 1);
+    const rankMode = THEME.modern ? null : r.style ? 'estilo' : r.points ? 'pontos' : r.itemsMode ? 'itens' : r.dream ? 'dream' : r.coach ? 'treinador' : r.time ? 'tempo' : 'classico';
+    // (16-bit) lugar no TOP 5 do modo multiplica as moedas (5º 1,2x · 4º 1,5x · 3º 1,75x · 2º 2x · 1º 3x)
+    const place = p && !THEME.modern && !isAdmin(p) && r.score > 0 ? await placeOf(r.score, rankMode) : 0;
+    const placeMult = PLACE_MULT[place] || 1;
+    coins = Math.round(coins * placeMult);
     let record = false;
     let got = [];
     let teams = [];
@@ -555,6 +562,10 @@ export default class CompetitiveScene extends Phaser.Scene {
     if (p) {
       this.T(W / 2, y, `+${coins} MOEDAS  (TOTAL ${p.coins})`, { origin: [0.5, 0], color: 0xffe14d });
       y += 12;
+      if (place) {
+        this.T(W / 2, y, `${place}o LUGAR NO RANKING: MOEDAS x${String(placeMult).replace('.', ',')}`, { origin: [0.5, 0], color: 0x6dff6d });
+        y += 12;
+      }
       if (record) {
         this.T(W / 2, y, 'NOVO RECORDE PESSOAL!', { origin: [0.5, 0], color: 0x6dff6d });
         y += 12;
@@ -612,7 +623,7 @@ export default class CompetitiveScene extends Phaser.Scene {
       if (!isAdmin(p)) await submitScore({ name: p.name, score: r.score, baskets: r.fgm, assists: r.ast, pg: `${r.pg} | ${r.lineup ? lineupShort(r.lineup) : r.teamName || ''}${THEME.modern ? '' : r.style ? ' | ESTILO' : r.points ? ' | PONTOS' : r.itemsMode ? ' | ITENS' : r.dream ? ' | DREAM' : r.coach ? ' | TREINADOR' : r.time ? ' | TEMPO' : ''}` });
     } else this.T(W / 2, y, 'CONVIDADO: ENTRE NUMA CONTA PARA SALVAR NO RANKING', { origin: [0.5, 0], color: 0xff9a4d });
     if (!this.sys.isActive() || gen !== this.gen) return;
-    const rows = (await topScores(5, THEME.modern ? null : r.style ? 'estilo' : r.points ? 'pontos' : r.itemsMode ? 'itens' : r.dream ? 'dream' : r.coach ? 'treinador' : r.time ? 'tempo' : 'classico')) || [];
+    const rows = (await topScores(5, rankMode)) || [];
     if (!this.sys.isActive() || gen !== this.gen) return;
     y = Math.max(y + 8, 150);
     this.T(W / 2, y, 'TOP 5', { origin: [0.5, 0], color: 0x6fa0ff });

@@ -4,6 +4,7 @@ import { VIEW } from '../config.js';
 import { sfx } from '../audio/sfx.js';
 import { saveProfile } from '../net/backend.js';
 import { SKINS, SKIN_CATS, ITEMS, ownsSkin, equippedN, equippedSkin, itemCount, buySkin, equip, buyItem, uniformColors, pgLook } from './shop.js';
+import { playGreenFx, goalText } from './greenFx.js';
 import { generatePlayerTexture, generateBallTex, generateCourtTex } from '../art/sprites.js';
 import { drawPanel } from '../ui/widgets.js';
 import { ballFx } from './ballfx.js';
@@ -51,6 +52,24 @@ function makePreview(sc, x, y, w, h) {
         });
       };
       hop();
+      return;
+    }
+    // animação do VERDE: um aro e a animação repetindo
+    if (skin.cat === 'verde') {
+      const rx = cx;
+      const ry = y + h / 2 + 10;
+      const board = sc.add.rectangle(rx, ry - 22, 44, 28, 0xf4f4f4).setStrokeStyle(2, 0xb8b0d0).setDepth(19);
+      const rim = sc.add.ellipse(rx, ry, 26, 8).setStrokeStyle(2, 0xff7a2a).setDepth(20);
+      const net = sc.add.rectangle(rx, ry + 9, 18, 14, 0xffffff, 0.25).setDepth(19);
+      objs.push(board, rim, net);
+      const fire = () => {
+        if (!rim.active) return;
+        rim.setStrokeStyle(2, 0x6dff6d);
+        sc.time.delayedCall(500, () => rim.active && rim.setStrokeStyle(2, 0xff7a2a));
+        playGreenFx(sc, skin.fx, rx, ry, { scale: 1.6, depth: 22 });
+      };
+      fire();
+      timer = sc.time.addEvent({ delay: 1700, loop: true, callback: fire });
       return;
     }
     if (skin.cat === 'quadra') {
@@ -117,6 +136,10 @@ export function pageShop(sc) {
   const draw = () => {
     const idx = sel[at];
     if (preview) preview(list[idx].skin);
+    // animação por meta: mostra o que falta
+    const cur = list[idx].skin;
+    if (cur && cur.goal && !ownsSkin(p, cur.id) && !msg.main.text) msg.setText(goalText(p, cur.goal)).setColor(0x6fa0ff);
+    else if (cur && cur.goal === undefined && msg.main.text.startsWith('META:')) msg.setText('');
     const start = Math.max(0, Math.min(list.length - ROWS, idx - 6));
     rows.forEach(([l, r], k) => {
       const e = list[start + k];
@@ -135,7 +158,7 @@ export function pageShop(sc) {
         const own = ownsSkin(p, e.skin.id);
         const used = own && equippedN(p, e.skin.cat) === e.skin.n;
         l.setText(`${on ? '> ' : '  '}${e.skin.name}`.slice(0, 44)).setColor(on ? 0xffe14d : own ? 0xffffff : 0x9a92b0);
-        r.setText(used ? 'EM USO' : own ? 'COMPRADA' : `${fmt(e.skin.price)} MOEDAS`).setColor(used ? 0x6dff6d : own ? 0xb8b0d0 : p.coins >= e.skin.price ? 0xffe14d : 0x7a7290);
+        r.setText(used ? 'EM USO' : own ? (e.skin.goal ? 'LIBERADA' : 'COMPRADA') : e.skin.goal ? 'META' : `${fmt(e.skin.price)} MOEDAS`).setColor(used ? 0x6dff6d : own ? 0xb8b0d0 : e.skin.goal ? 0x6fa0ff : p.coins >= e.skin.price ? 0xffe14d : 0x7a7290);
       } else {
         const n = itemCount(p, e.item.id);
         l.setText(`${on ? '> ' : '  '}${e.item.name}  -  ${e.item.desc}`.slice(0, 56)).setColor(on ? 0xffe14d : 0xffffff);
@@ -163,6 +186,9 @@ export function pageShop(sc) {
         equip(p, e.skin);
         sfx.play('select');
         msg.setText(equippedN(p, e.skin.cat) === e.skin.n ? `${e.skin.name}: EM USO` : 'VOLTOU AO PADRAO').setColor(0x6dff6d);
+      } else if (e.skin.goal) {
+        sfx.play('buzzer');
+        return msg.setText(goalText(p, e.skin.goal)).setColor(0x6fa0ff);
       } else if (!buySkin(p, e.skin)) {
         sfx.play('buzzer');
         return msg.setText(`FALTAM ${fmt(e.skin.price - p.coins)} MOEDAS`).setColor(0xff7b6b);

@@ -14,6 +14,7 @@ import { ballFx } from '../game/ballfx.js';
 import { lineupOf } from '../game/dreamHire.js';
 import { pickCoachPlay, coachMatches, KIND_LABEL } from '../game/coach.js';
 import { saveProfile } from '../net/backend.js';
+import { GREEN_FX, goalReached, addGreens, playGreenFx } from '../game/greenFx.js';
 import { BADGES } from '../data/badges.js';
 import { LESSONS, CHALLENGES, MECHANICS, saveResult } from '../data/training.js';
 import { loadControls } from '../data/keys.js';
@@ -325,6 +326,13 @@ export default class GameScene extends Phaser.Scene {
 
     this.scene.launch('HUD', { game: this });
     this.events.once('shutdown', () => {
+      // (16-bit) soma os verdes desta partida no perfil (metas das animações do verde)
+      const prof = this.registry.get('profile');
+      if (prof && this.greensGame && !this.v64) {
+        addGreens(prof, this.greensGame);
+        this.greensGame = 0;
+        saveProfile(prof);
+      }
       this.ball.removeAllListeners();
       this.scene.stop('HUD');
       this.scene.stop('Menu');
@@ -3193,6 +3201,7 @@ export default class GameScene extends Phaser.Scene {
     if (green && !sure) chance = Math.min(SHOT.maxChance, chance * SHOT.greenBonus);
     const made = sure || Math.random() < chance * (foul ? FOUL.madeMult : 1);
     if (green && made) {
+      if (shooter === this.user && !this.v64) this.countGreen();
       this.greenFlash(shooter);
       sfx.play('green');
       this.narrator.say('green', { home: shooter.team === 'home' }, true);
@@ -3747,10 +3756,31 @@ export default class GameScene extends Phaser.Scene {
   }
 
   // cesta no verde: rede e aro acendem verde + brilho na tela
+  // (16-bit) verdes do SEU armador: contam para as metas das animações (salvo no perfil ao sair da partida)
+  countGreen() {
+    this.greensGame = (this.greensGame || 0) + 1;
+    const prof = this.registry.get('profile');
+    if (!prof) return;
+    // liberou uma animação agora? (o perfil só soma ao sair: compara antes e depois deste verde)
+    const at = (n) => {
+      const t = { ...(prof.team_best || {}) };
+      t['@verdes'] = (t['@verdes'] || 0) + n;
+      t['@verdes_max'] = Math.max(t['@verdes_max'] || 0, n);
+      return { team_best: t };
+    };
+    const before = at(this.greensGame - 1);
+    const after = at(this.greensGame);
+    const now = GREEN_FX.filter((g) => g.goal && goalReached(after, g.goal) && !goalReached(before, g.goal));
+    for (const s of now) this.events.emit('toast', `ANIMACAO LIBERADA: ${s.name}! (USE NA LOJA)`, 0x6dff6d);
+  }
+
   greenFlash(shooter) {
     const net = this.basket === BASKET ? this.nets.top : this.nets.bottom;
     const flight = SHOT.flightBase + SHOT.flightPerPx * distToBasket(shooter, this.dir);
+    // (16-bit) animação do verde em uso (loja): só no SEU arremesso
+    const fx = shooter === this.user && this.cos && this.cos.verde ? this.cos.verde.fx : null;
     this.time.delayedCall(Math.round(flight * 1000) - 60, () => {
+      if (fx) playGreenFx(this, fx, this.basket.x, this.basket.y + 2);
       net.setTint(0x6dff6d);
       const glow = this.add.circle(this.basket.x, this.basket.y + 4, 18, 0x6dff6d, 0.45).setDepth(3500);
       this.tweens.add({ targets: glow, scale: 2.2, alpha: 0, duration: 650, onComplete: () => glow.destroy() });
