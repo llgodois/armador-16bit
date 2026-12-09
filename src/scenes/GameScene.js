@@ -102,7 +102,7 @@ export default class GameScene extends Phaser.Scene {
 
     // a cena é reaproveitada entre partidas: zera tudo que não é recriado abaixo
     Object.assign(this, {
-      contestCtl: null, replay: null, pendingEnd: false, lessonHold: false, lessonFired: false, lessonPassing: false, trainRead: false, userStreak: 0, lastPass: null, freeSeq: null, greensGame: 0, rep: null, repWarned: null, packWarned: false, threeWarned: false, fmSeen: null, shotSnap: null, shotOffBal: null,
+      contestCtl: null, replay: null, pendingEnd: false, lessonHold: false, lessonFired: false, lessonPassing: false, trainRead: false, userStreak: 0, lastPass: null, freeSeq: null, greensGame: 0, rep: null, repWarned: null, ankleSeq: 0, packWarned: false, threeWarned: false, fmSeen: null, shotSnap: null, shotOffBal: null,
       combo: 0, lastCross: 0, lastUserPlay: null, stepBack: 0, play: null, inbound: null, pendingShot: null, recTick: 0,
     });
     this.street = !!setup.street;
@@ -899,6 +899,7 @@ export default class GameScene extends Phaser.Scene {
   }
   noteRepeat(kind) {
     if (this.v64) return;
+    if (kind === 'drive' || kind === 'alley') this.noteAnkle('vary');
     const r = this.rep || (this.rep = { alley: 0, drive: 0, mid: 0, three: 0 });
     for (const k of Object.keys(r)) r[k] = k === kind ? Math.min(8, r[k] + 1) : Math.max(0, r[k] - 1);
     if (r[kind] >= 3 && !(this.repWarned && this.repWarned[kind])) {
@@ -1068,6 +1069,24 @@ export default class GameScene extends Phaser.Scene {
       );
     }
     return true;
+  }
+
+  // (16-bit) DRIBLE LIDO: arremessar logo depois de desequilibrar o marcador, várias vezes seguidas,
+  // ensina a defesa: 2 seguidas = metade, 3 = lido (quase não cai mais). Infiltrar, ponte aérea,
+  // chutar de meia ou dar assistência desfaz aos poucos.
+  noteAnkle(kind) {
+    if (this.v64) return;
+    const before = this.ankleRead();
+    if (kind === 'ankle') this.ankleSeq = Math.min(4, (this.ankleSeq || 0) + 1);
+    else if (kind === 'vary') this.ankleSeq = Math.max(0, (this.ankleSeq || 0) - 1);
+    else return;
+    const now = this.ankleRead();
+    if (now >= 0.5 && before < 0.5) this.time.delayedCall(400, () => this.events.emit('toast', 'O MARCADOR ESTA LENDO O SEU DRIBLE: VARIE (INFILTRE OU PASSE)!', 0xff9a4d));
+    else if (now === 0 && before > 0) this.events.emit('toast', 'O MARCADOR VOLTOU A CAIR NO SEU DRIBLE', 0x6dff6d);
+  }
+  ankleRead() {
+    if (this.v64) return 0;
+    return clamp(((this.ankleSeq || 0) - 1) / 2, 0, 1);
   }
 
   // (16-bit) bolas de 3 repetidas: 0 = normal, 1 = a defesa vive colada no seu arremesso.
@@ -1973,7 +1992,7 @@ export default class GameScene extends Phaser.Scene {
       // (16-bit) foto da marcação no começo do arremesso (quem estava longe não chega a tempo)
       this.shotSnap = this.v64 ? null : new Map(this.opponentsOf(u).map((d) => [d, courtDist(d, u)]));
       // (16-bit) marcador DESEQUILIBRADO pelo seu drible quando você começa a arremessar: não contesta nem dá toco
-      this.shotOffBal = this.v64 ? null : new Set(this.opponentsOf(u).filter((d) => d.stun > 0 || (d.slowT || 0) > 0 || recovering64(this, d)));
+      this.shotOffBal = this.v64 ? null : new Set(this.opponentsOf(u).filter((d) => courtDist(d, u) < 40 && (d.stun > 0 || (d.slowT || 0) > 0 || recovering64(this, d))));
       u.gatherSpeed = Math.hypot(u.body.velocity.x, u.body.velocity.y); // (64) arremesso em movimento: janela menor
       this.stepBackUsed = false;
       this.meterValue = 0;
@@ -2263,7 +2282,7 @@ export default class GameScene extends Phaser.Scene {
       if (d.stun > 0 || d.distTo(u) > CROSSOVER.ankleRange) continue;
       if (d !== this.defenderOf(u) && !this.isDoubled(u)) continue;
       const base = d.lunge > 0 ? CROSSOVER.ankleChanceLunging : CROSSOVER.ankleChance;
-      if (Math.random() < (base * u.skills.crossAnkle * mult) / d.skills.defense) {
+      if (Math.random() < ((base * u.skills.crossAnkle * mult) / d.skills.defense) * (1 - 0.75 * this.ankleRead())) {
         d.stun = CROSSOVER.ankleStun;
         // (64) quase sempre só desequilibra; cair é raro (e aí a ajuda vem)
         const fell = ankleOutcome64(this, d, u);
@@ -2411,7 +2430,7 @@ export default class GameScene extends Phaser.Scene {
       if (d.stun > 0 || d.distTo(u) > CROSSOVER.ankleRange) continue;
       if (d !== this.defenderOf(u) && !this.isDoubled(u)) continue;
       const base = d.lunge > 0 ? CROSSOVER.ankleChanceLunging : CROSSOVER.ankleChance;
-      if (Math.random() < (base * u.skills.crossAnkle * comboMult) / d.skills.defense) {
+      if (Math.random() < ((base * u.skills.crossAnkle * comboMult) / d.skills.defense) * (1 - 0.75 * this.ankleRead())) {
         d.stun = CROSSOVER.ankleStun;
         // (64) quase sempre só desequilibra; cair é raro (e aí a ajuda vem)
         const fell = ankleOutcome64(this, d, u);
@@ -3239,6 +3258,8 @@ export default class GameScene extends Phaser.Scene {
       } else chance = Math.min(SHOT.maxChance, chance * 1.25);
     }
     const three = isThree(shooter, this.dir);
+    // (16-bit) "desequilibra e chuta" repetido: a defesa aprende o seu drible
+    if (shooter === this.user && !this.v64) this.noteAnkle(this.shotRelease && this.shotOffBal && this.shotOffBal.size > 0 ? 'ankle' : three ? null : 'vary');
     const pm = this.passMult(shooter);
     if (pm > 1) {
       chance = Math.min(0.97, chance * pm);
@@ -3579,6 +3600,7 @@ export default class GameScene extends Phaser.Scene {
         if (this.survTime && !isFT) this.timePts += pts;
       } else if (!isFT && this.assist && this.assist.player === s.shooter && this.time.now - this.assist.time < OFFENSE.assistWindow * 1000) {
         this.stats.ast++;
+        this.noteAnkle('vary'); // (16-bit) assistência desfaz a leitura do seu drible
         this.possAssist = true;
         this.survStreakHit('passador');
         this.gradeAdd(GRADE.assist);
