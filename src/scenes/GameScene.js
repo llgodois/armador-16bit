@@ -102,7 +102,7 @@ export default class GameScene extends Phaser.Scene {
 
     // a cena é reaproveitada entre partidas: zera tudo que não é recriado abaixo
     Object.assign(this, {
-      contestCtl: null, replay: null, pendingEnd: false, lessonHold: false, lessonFired: false, lessonPassing: false, trainRead: false, userStreak: 0, lastPass: null,
+      contestCtl: null, replay: null, pendingEnd: false, lessonHold: false, lessonFired: false, lessonPassing: false, trainRead: false, userStreak: 0, lastPass: null, freeSeq: null, greensGame: 0,
       combo: 0, lastCross: 0, lastUserPlay: null, stepBack: 0, play: null, inbound: null, pendingShot: null, recTick: 0,
     });
     this.street = !!setup.street;
@@ -1588,6 +1588,7 @@ export default class GameScene extends Phaser.Scene {
       else this.updateUserOffense(dt);
       if (this.play) {
         this.play.update(dt);
+        if (this.play && !this.play.done) this.freePgScreens();
         if (this.play.done) this.play = null;
       }
       // O adversário também chama jogadas (leia no HUD o que ele está fazendo)
@@ -2530,6 +2531,15 @@ export default class GameScene extends Phaser.Scene {
     sfx.play('play');
     const h = this.play.handler();
     if (!ai && this.play.def.offBall) this.events.emit('toast', 'SEM BOLA: siga o anel azul e saia livre dos bloqueios', 0x3ad6ff);
+    // (16-bit) ARMADOR LIVRE: a mesma jogada duas vezes seguidas = a defesa já leu (o marcador não cai no bloqueio)
+    if (!ai && !this.v64 && this.offSide === 'home') {
+      const free = !!(this.play.def.freePG || this.play.def.offBall);
+      this.freeSeq = this.freeSeq && this.freeSeq.name === this.play.name ? { name: this.play.name, n: this.freeSeq.n + 1 } : { name: this.play.name, n: 1 };
+      this.play.freePG = free;
+      this.play.read = free && this.freeSeq.n >= 2;
+      this.play.stuck = new Set();
+      if (this.play.read) this.time.delayedCall(250, () => this.events.emit('toast', 'ELES JA VIRAM ESSA JOGADA: O MARCADOR NAO CAI NO BLOQUEIO. VARIE!', 0xff9a4d));
+    }
     this.floatText(h.x, h.y - h.headY - 14, this.play.name, ai ? 0xff9a4d : 0x6fa0ff);
     // carreira: jogada ensaiada no plano de jogo da semana rende um pouco mais
     if (!ai && this.careerGame && this.careerGame.plan && this.careerGame.plan.plays.includes(i)) {
@@ -2565,6 +2575,41 @@ export default class GameScene extends Phaser.Scene {
       this.atoBuff = false;
       this.readBuff = { mult: (this.readBuff && this.readBuff.t > 0 ? this.readBuff.mult : 1) * 1.08, t: READ.duration };
     }
+  }
+
+  // (16-bit) ARMADOR LIVRE: você passa COLADO no bloqueador com o seu marcador atrás -> ele fica PRESO NO BLOQUEIO
+  // (~0,9 s parado: dá o 3 livre se você chutar logo). Jogada lida (repetida): ele passa por cima do bloqueio.
+  freePgScreens() {
+    const pl = this.play;
+    if (this.v64 || !pl.freePG || this.offSide !== 'home') return;
+    const u = this.user;
+    const hd = this.defenderOf(u);
+    if (!hd || hd.stun > 0) return;
+    for (const role of pl.screens()) {
+      const s = pl.byRole(role);
+      if (!s || s === u || pl.stuck.has(s)) continue;
+      const near = Math.hypot(u.x - s.x, u.y - s.y) < 17;
+      const trailing = Math.hypot(hd.x - s.x, hd.y - s.y) < 26 && Math.hypot(hd.x - u.x, hd.y - u.y) > 8;
+      if (!near || !trailing) continue;
+      pl.stuck.add(s);
+      if (pl.read) {
+        this.floatText(hd.x, hd.y - hd.headY - 8, 'PASSOU POR CIMA', 0xff9a4d);
+        continue;
+      }
+      hd.stun = 0.9;
+      this.floatText(hd.x, hd.y - hd.headY - 8, 'PRESO NO BLOQUEIO', 0x6dff6d);
+      sfx.play('select');
+      break;
+    }
+  }
+
+  // (16-bit) armador PASSADOR: quem arremessa logo depois do seu passe converte mais (nota de passe 76+:
+  // +1,2% por ponto, até +20%). Vale para arremesso e bandeja.
+  passMult(shooter) {
+    if (this.v64 || shooter.team !== 'home' || shooter === this.pg || !this.assist || this.assist.player !== shooter) return 1;
+    if (this.time.now - this.assist.time > 2500) return 1;
+    const pass = (this.pg.r && this.pg.r.pass) || 70;
+    return 1 + clamp((pass - 75) * 0.012, 0, 0.2);
   }
 
   // ------------------------------------------------------------------ defesa: chamadas, falta de ataque, rebote
@@ -3190,6 +3235,11 @@ export default class GameScene extends Phaser.Scene {
       } else chance = Math.min(SHOT.maxChance, chance * 1.25);
     }
     const three = isThree(shooter, this.dir);
+    const pm = this.passMult(shooter);
+    if (pm > 1) {
+      chance = Math.min(0.97, chance * pm);
+      this.floatText(shooter.x, shooter.y - shooter.headY - 20, 'PASSE NA MEDIDA', 0x6fa0ff);
+    }
     if (shooter.team === 'home') {
       chance *= this.repMult(shooter, three ? 'three' : 'mid');
       this.noteRepeat(three ? 'three' : 'mid');
@@ -3350,7 +3400,7 @@ export default class GameScene extends Phaser.Scene {
       chance *= 0.92;
     }
     if (p.team === 'away') chance *= this.difficulty.shoot;
-    chance *= this.readMult(p) * this.heatMult(p) * this.energyMult(p) * this.adjMult(p, 'fin') * this.zoneMult(p, 'garrafao') * this.badgeMult(p) * this.repMult(p, 'drive');
+    chance *= this.readMult(p) * this.heatMult(p) * this.energyMult(p) * this.adjMult(p, 'fin') * this.zoneMult(p, 'garrafao') * this.badgeMult(p) * this.repMult(p, 'drive') * this.passMult(p);
     chance = clamp(this.shotMods(p, chance), SHOT.minChance, LAYUP.maxChance);
     if (p.team === 'home') {
       blockMult *= 1 + 0.15 * this.repStep('drive');

@@ -1,3 +1,4 @@
+import { THEME } from '../ui/theme.js';
 // =====================================================================
 //  PLAYBOOK — jogadas em dados, executadas por PlayRunner.
 //  Escritas em coordenadas CANÔNICAS (atacando a cesta de cima, x=240 y=74)
@@ -40,6 +41,14 @@ const roll = (g, run) => run.world({ x: 240 + run.side * 10, y: 96 });
 onBallScreen.preview = { x: 250, y: 200 };
 backScreen.preview = { x: 262, y: 168 };
 roll.preview = { x: 250, y: 96 };
+// (Duplo na bola) o segundo grande, colado no primeiro, mais para o meio
+const twinScreen = (g, run) => {
+  const h = run.handler();
+  const d = h && g.defenderOf(h);
+  if (!d) return run.world({ x: 228, y: 190 });
+  return { x: d.x + run.mid * 20, y: d.y + 3 * g.dir };
+};
+twinScreen.preview = { x: 236, y: 200 };
 
 export const PLAY_LIBRARY = [
   {
@@ -499,6 +508,32 @@ export const PLAY_LIBRARY = [
       { dur: 2, spots: { PF: 'rim', SG: 'cornerR', SF: 'cornerL', C: 'dunkerL' }, option: ['PF', 'SG', 'SF'], fast: ['PF'] },
     ],
   },
+  // ----------------------------------------------------------------- (16-bit) ARMADOR LIVRE: jogadas para o SEU arremesso
+  // (freePG: executada certo, o seu marcador fica PRESO NO BLOQUEIO; repetir a mesma em seguida = eles leem e não caem)
+  {
+    name: 'Duplo na bola',
+    tag: 'ARMADOR LIVRE',
+    freePG: true,
+    only16: true,
+    desc: 'Dois grandes bloqueiam lado a lado: passe colado neles e chute de 3',
+    phases: [
+      { dur: 4.5, until: 'used', screen: ['PF', 'C'], fast: ['PF', 'C'], spots: { PF: onBallScreen, C: twinScreen, SG: 'cornerR', SF: 'cornerL' } },
+      { dur: 2.4, spots: { PF: 'slotL', C: roll, SG: 'cornerR', SF: 'cornerL' }, option: ['C', 'PF'], fast: ['C'] },
+    ],
+  },
+  {
+    name: 'Floppy do armador',
+    tag: 'ARMADOR LIVRE',
+    freePG: true,
+    offBall: true,
+    only16: true,
+    desc: 'Passe e va para baixo da cesta: saia pelos dois grandes para a ala',
+    phases: [
+      { dur: 3, until: 'pg', pass: 'SG', spots: { PG: { x: 240, y: 96 }, SG: 'top', PF: { x: 186, y: 122 }, C: { x: 294, y: 122 }, SF: 'cornerL' } },
+      { dur: 3, until: 'pg', screen: ['PF', 'C'], spots: { PG: 'wingR', PF: { x: 186, y: 122 }, C: { x: 294, y: 122 } }, option: ['PG'], fast: ['PG'] },
+      { dur: 1.8, spots: { PG: 'wingR', PF: 'dunkerL', C: 'blockR' }, option: ['PG', 'C'] },
+    ],
+  },
 ];
 
 export const playByIndex = (i) => PLAY_LIBRARY[i] || null;
@@ -509,6 +544,7 @@ export function playbookFor(team) {
   const own = [];
   const gen = [];
   PLAY_LIBRARY.forEach((p, i) => {
+    if (p.only16 && THEME.modern) return;
     if (!p.teams) gen.push(i);
     else if (p.teams.some((t) => ids.includes(t))) own.push(i);
   });

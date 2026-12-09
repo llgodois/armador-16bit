@@ -11,6 +11,70 @@ const SEEN_KEY = 'armador_news_seen';
 // Leva nova: adicione um dia no topo (date = 'aaaa-mm-dd'); o ícone volta a soltar bolinhas sozinho.
 const DAYS = [
   {
+    date: '2026-12-09',
+    label: '9 DE DEZEMBRO DE 2026',
+    title: 'Moedas pelo ranking, animações do verde e jogadas para o armador',
+    lead: 'Entrar no TOP 5 multiplica as moedas, 10 animações novas para o seu verde, jogadas que soltam o seu arremesso e bônus para os armadores passadores.',
+    html: `
+<section>
+  <h2>1. Moedas pelo lugar no ranking</h2>
+  <p>Terminou a partida no TOP 5 do modo? As moedas daquela partida são multiplicadas:</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Lugar</th><th class="num">Moedas</th></tr></thead>
+    <tbody>
+      <tr><td>1º</td><td class="num up">x3</td></tr>
+      <tr><td>2º</td><td class="num up">x2</td></tr>
+      <tr><td>3º</td><td class="num up">x1,75</td></tr>
+      <tr><td>4º</td><td class="num up">x1,5</td></tr>
+      <tr><td>5º</td><td class="num up">x1,2</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>Vale para cada modo do Competitivo no seu próprio ranking. O lugar aparece na tela do fim da partida.</li>
+    <li><span class="key">Retroativo:</span> todas as partidas desde 25/11 que entraram no TOP 5 já renderam o bônus. LLGODOIS ganhou +20.246 moedas e ALEXPOINTGOD ganhou +13.681.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>2. Animações do verde</h2>
+  <p>Na LOJA, categoria <span class="key">ANIMACAO DO VERDE</span>: o que aparece no aro quando você acerta no verde. Uma em uso de cada vez; usar de novo volta à animação padrão.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Animação</th><th>Como conseguir</th></tr></thead>
+    <tbody>
+      <tr><td>Fogos de artifício</td><td>10 mil moedas</td></tr>
+      <tr><td>Chuva de dinheiro</td><td>20 mil moedas</td></tr>
+      <tr><td>Raio</td><td>30 mil moedas</td></tr>
+      <tr><td>Arremesso em chamas</td><td>40 mil moedas</td></tr>
+      <tr><td>Confete de campeão</td><td>50 mil moedas</td></tr>
+      <tr><td>Chuva de estrelas</td><td>20 verdes numa partida</td></tr>
+      <tr><td>Sangue frio (gelo)</td><td>200 verdes no total</td></tr>
+      <tr><td>Arco-íris</td><td>300 verdes no total</td></tr>
+      <tr><td>Coroa de ouro</td><td>50 verdes numa partida</td></tr>
+      <tr><td>Galáxia</td><td>500 verdes no total</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Os verdes contam a partir de hoje, em qualquer modo, só os do seu armador. Na loja aparece quanto falta para cada meta.</p>
+</section>
+
+<section>
+  <h2>3. Jogadas para soltar o seu armador</h2>
+  <ul>
+    <li>Duas jogadas novas (tag <span class="key">ARMADOR LIVRE</span>, na última página do playbook): <span class="key">Duplo na bola</span> (dois grandes bloqueiam lado a lado) e <span class="key">Floppy do armador</span> (você sai de baixo da cesta pelos dois grandes).</li>
+    <li><span class="key">Executou certo, sai livre:</span> nelas e nas jogadas SEM BOLA, se você passar colado no bloqueador com o seu marcador atrás, ele fica <span class="key">PRESO NO BLOQUEIO</span> por quase 1 segundo. Chute logo.</li>
+    <li><span class="key">Repetiu, eles leem:</span> a mesma jogada duas vezes seguidas e o marcador <span class="key">PASSA POR CIMA</span> do bloqueio. Chame outra e depois volte a ela.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>4. Armadores passadores</h2>
+  <ul>
+    <li><span class="key">Passe na medida:</span> o colega que arremessa (ou vai para a bandeja) logo depois do seu passe acerta mais, conforme a sua nota de passe.</li>
+    <li>De 76 para cima: +1,2% por ponto, até +20% (nota 80: +6% · 90: +18% · 92+: +20%). Aparece "PASSE NA MEDIDA" em cima de quem recebeu.</li>
+  </ul>
+</section>
+`,
+  },
+  {
     date: '2026-12-04',
     label: '4 DE DEZEMBRO DE 2026',
     title: 'Arremesso e infiltração',
