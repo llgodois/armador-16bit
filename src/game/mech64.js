@@ -1032,6 +1032,13 @@ export function ankleFall64(g, d) {
   d.stun = Math.max(d.stun || 0, FALL_TIME);
   d.recoverUntil = g.time.now + FALL_TIME * 1000 + RECOVER_MS;
   const h = g.ball && g.ball.state === 'held' ? g.ball.holder : null;
+  // (16-bit) animação de queda: cai de lado (para longe de quem driblou), fica no chão e levanta
+  if (!g.v64) {
+    d.fallDur = FALL_TIME + RECOVER_MS / 1000;
+    d.fallT = d.fallDur;
+    d.fallSide = h ? (d.x >= h.x ? 1 : -1) : 1;
+    if (g.fallFx) g.fallFx(d);
+  }
   if (h && h.team !== d.team && g.defenseAI && !g.inbound) {
     g.defenseAI.forceDouble = Math.max(g.defenseAI.forceDouble || 0, 1.8);
     g.defenseAI.doubleCd = 0;

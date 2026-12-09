@@ -204,8 +204,19 @@ export default class Player {
       this.sprite.setFrame(base + FRAME_LAYOUT.idle);
     }
 
+    // (16-bit) CAIU: tomba de lado em 0,15 s, fica no chão e levanta no fim (0,45 s)
+    if (this.fallT > 0) {
+      this.fallT = Math.max(0, this.fallT - dt);
+      const el = this.fallDur - this.fallT;
+      const up = 0.45;
+      const k = el < 0.15 ? el / 0.15 : this.fallT < up ? this.fallT / up : 1;
+      this.sprite.anims.stop();
+      this.sprite.setFrame(base + FRAME_LAYOUT.idle);
+      this.sprite.setRotation(this.fallSide * 1.5 * k);
+      this.sprite.clearTint();
+      if (el > 0.15 && el < 0.3) this.lift = 0; // quica no chão
+    } else if (this.stun > 0) {
     // Desequilibrado: balança e pisca
-    if (this.stun > 0) {
       this.sprite.setRotation(Math.sin(time * 0.03) * 0.25);
       this.sprite.setTint(Math.floor(time / 80) % 2 ? 0xffb0b0 : 0xffffff);
     } else {

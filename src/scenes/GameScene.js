@@ -1071,6 +1071,34 @@ export default class GameScene extends Phaser.Scene {
     return true;
   }
 
+  // (16-bit) queda do marcador: poeira no chão e estrelinhas girando na cabeça enquanto ele está caído
+  fallFx(d) {
+    const x = d.x + d.fallSide * 12;
+    const y = d.y;
+    for (let i = 0; i < 7; i++) {
+      const p = this.add.circle(x + rand(-6, 6), y + rand(-2, 2), rand(1.5, 3), 0xd8cdb8, 0.85).setDepth(y + 1);
+      this.tweens.add({ targets: p, x: p.x + rand(-12, 12), y: p.y - rand(2, 8), scale: 0.3, alpha: 0, duration: rand(400, 650), delay: 140, onComplete: () => p.destroy() });
+    }
+    const stars = [0, 1, 2].map(() => this.add.star(x, y - 6, 5, 1.2, 2.8, 0xffe14d).setDepth(y + 2));
+    let a = 0;
+    const tick = this.time.addEvent({
+      delay: 16,
+      loop: true,
+      callback: () => {
+        a += 0.18;
+        const hx = d.x + d.fallSide * 14;
+        stars.forEach((s, i) => {
+          const t = a + (i * Math.PI * 2) / 3;
+          s.setPosition(hx + Math.cos(t) * 7, d.y - 6 + Math.sin(t) * 2.5).setDepth(d.y + (Math.sin(t) > 0 ? 2 : -1));
+        });
+      },
+    });
+    this.time.delayedCall(Math.max(400, (d.fallDur - 0.5) * 1000), () => {
+      tick.remove();
+      stars.forEach((s) => this.tweens.add({ targets: s, alpha: 0, duration: 200, onComplete: () => s.destroy() }));
+    });
+  }
+
   // (16-bit) DRIBLE LIDO: arremessar logo depois de desequilibrar o marcador, várias vezes seguidas,
   // ensina a defesa: 2 seguidas = metade, 3 = lido (quase não cai mais). Infiltrar, ponte aérea,
   // chutar de meia ou dar assistência desfaz aos poucos.

@@ -79,6 +79,7 @@ const DAYS = [
     <li>Se o seu drible <span class="key">desequilibrou</span> o marcador (ou ele caiu) e você começa o arremesso enquanto ele ainda está se recuperando, ele <span class="key">não contesta e não dá toco</span>: o arremesso sai livre.</li>
     <li>Soltou TARDE? Ele já se recuperou e volta a contestar.</li>
     <li><span class="key">Mas o marcador aprende:</span> desequilibrar e chutar 2 vezes seguidas e ele começa a ler o seu drible (aviso na tela). Na 3ª ele quase não cai mais: a chance de desequilibrar cai de ~33% para ~10%. Infiltrar, fazer ponte aérea, chutar de meia ou dar assistência desfaz a leitura aos poucos.</li>
+    <li><span class="key">Animação de queda:</span> quando o drible derruba o marcador (QUEBROU!), ele tomba de lado, levanta poeira, fica no chão com estrelinhas girando na cabeça e depois se levanta.</li>
     <li>Correção: a defesa lia as suas repetições (bolas de 3, infiltrações) e levava essa leitura para a partida seguinte. Agora cada partida começa do zero.</li>
   </ul>
 </section>
