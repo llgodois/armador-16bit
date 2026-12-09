@@ -68,7 +68,7 @@ const DAYS = [
 <section>
   <h2>4. Armadores passadores</h2>
   <ul>
-    <li><span class="key">Passe na medida:</span> o colega que arremessa (ou vai para a bandeja) logo depois do seu passe acerta mais, conforme a sua nota de passe.</li>
+    <li><span class="key">Passe na medida</span> (só armadores de estilo <span class="key">PASSADOR</span>, aqueles cujo ponto forte é o passe): o colega que arremessa (ou vai para a bandeja) logo depois do seu passe acerta mais, conforme a sua nota de passe.</li>
     <li>De 76 para cima: +1,2% por ponto, até +20% (nota 80: +6% · 90: +18% · 92+: +20%). Aparece "PASSE NA MEDIDA" em cima de quem recebeu.</li>
   </ul>
 </section>

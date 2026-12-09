@@ -2656,6 +2656,8 @@ export default class GameScene extends Phaser.Scene {
   // (16-bit) armador PASSADOR: quem arremessa logo depois do seu passe converte mais (nota de passe 76+:
   // +1,2% por ponto, até +20%). Vale para arremesso e bandeja.
   passMult(shooter) {
+    // só armadores PASSADORES (estilo do armador = passador: o passe é o ponto forte dele)
+    if (this.v64 || !this.build || this.build.id !== 'passador') return 1;
     if (this.v64 || shooter.team !== 'home' || shooter === this.pg || !this.assist || this.assist.player !== shooter) return 1;
     if (this.time.now - this.assist.time > 2500) return 1;
     const pass = (this.pg.r && this.pg.r.pass) || 70;
