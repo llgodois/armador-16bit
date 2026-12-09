@@ -102,7 +102,7 @@ export default class GameScene extends Phaser.Scene {
 
     // a cena é reaproveitada entre partidas: zera tudo que não é recriado abaixo
     Object.assign(this, {
-      contestCtl: null, replay: null, pendingEnd: false, lessonHold: false, lessonFired: false, lessonPassing: false, trainRead: false, userStreak: 0, lastPass: null, freeSeq: null, greensGame: 0,
+      contestCtl: null, replay: null, pendingEnd: false, lessonHold: false, lessonFired: false, lessonPassing: false, trainRead: false, userStreak: 0, lastPass: null, freeSeq: null, greensGame: 0, rep: null, repWarned: null, packWarned: false, threeWarned: false, fmSeen: null, shotSnap: null, shotOffBal: null,
       combo: 0, lastCross: 0, lastUserPlay: null, stepBack: 0, play: null, inbound: null, pendingShot: null, recTick: 0,
     });
     this.street = !!setup.street;
@@ -394,6 +394,7 @@ export default class GameScene extends Phaser.Scene {
   // mais o que o defensor corre em ~0,3 s (o tempo de um arremesso de verdade)
   shotDist(d, p) {
     const now = courtDist(d, p);
+    if (this.shotRelease && p === this.user && this.shotOffBal && this.shotOffBal.has(d)) return Infinity;
     const s = this.shotRelease && p === this.user && this.shotSnap ? this.shotSnap.get(d) : undefined;
     return s === undefined ? now : Math.max(now, s - SHOT_CLOSE);
   }
@@ -1971,6 +1972,8 @@ export default class GameScene extends Phaser.Scene {
       this.gathering = true;
       // (16-bit) foto da marcação no começo do arremesso (quem estava longe não chega a tempo)
       this.shotSnap = this.v64 ? null : new Map(this.opponentsOf(u).map((d) => [d, courtDist(d, u)]));
+      // (16-bit) marcador DESEQUILIBRADO pelo seu drible quando você começa a arremessar: não contesta nem dá toco
+      this.shotOffBal = this.v64 ? null : new Set(this.opponentsOf(u).filter((d) => d.stun > 0 || (d.slowT || 0) > 0 || recovering64(this, d)));
       u.gatherSpeed = Math.hypot(u.body.velocity.x, u.body.velocity.y); // (64) arremesso em movimento: janela menor
       this.stepBackUsed = false;
       this.meterValue = 0;
@@ -3105,6 +3108,7 @@ export default class GameScene extends Phaser.Scene {
     this.shoot(u, q, label, color, q >= 1);
     this.shotRelease = false;
     this.shotSnap = null;
+    this.shotOffBal = null;
     this.stepBack = 0;
   }
 
@@ -3185,7 +3189,7 @@ export default class GameScene extends Phaser.Scene {
     if (!blocker) {
       for (const d of this.defTeam) {
         if (d === u || d.stun > 0 || recovering64(this, d)) continue; // levantando não dá toco
-        if (this.shotRelease && shooter === u && this.shotStartDist(d) > SHOT_BLOCK_START) continue; // (16-bit) veio de longe: não chega para o toco
+        if (this.shotRelease && shooter === u && (this.shotStartDist(d) > SHOT_BLOCK_START || (this.shotOffBal && this.shotOffBal.has(d)))) continue; // (16-bit) veio de longe: não chega para o toco
         if (Math.hypot(d.x - shooter.x, d.y - shooter.y) < DEFENSE.blockRange && Math.random() < DEFENSE.blockChance * d.skills.defense * d.skills.blockMult * hf(d) * mult) {
           blocker = d;
           break;

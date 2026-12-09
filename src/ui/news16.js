@@ -13,7 +13,7 @@ const DAYS = [
   {
     date: '2026-12-09',
     label: '9 DE DEZEMBRO DE 2026',
-    title: 'Moedas pelo ranking, animações do verde e jogadas para o armador',
+    title: 'Moedas pelo ranking, animações do verde, jogadas para o armador e arremesso depois do drible',
     lead: 'Entrar no TOP 5 multiplica as moedas, 10 animações novas para o seu verde, jogadas que soltam o seu arremesso e bônus para os armadores passadores.',
     html: `
 <section>
@@ -70,6 +70,15 @@ const DAYS = [
   <ul>
     <li><span class="key">Passe na medida:</span> o colega que arremessa (ou vai para a bandeja) logo depois do seu passe acerta mais, conforme a sua nota de passe.</li>
     <li>De 76 para cima: +1,2% por ponto, até +20% (nota 80: +6% · 90: +18% · 92+: +20%). Aparece "PASSE NA MEDIDA" em cima de quem recebeu.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>5. Arremesso depois do drible</h2>
+  <ul>
+    <li>Se o seu drible <span class="key">desequilibrou</span> o marcador (ou ele caiu) e você começa o arremesso enquanto ele ainda está se recuperando, ele <span class="key">não contesta e não dá toco</span>: o arremesso sai livre.</li>
+    <li>Soltou TARDE? Ele já se recuperou e volta a contestar.</li>
+    <li>Correção: a defesa lia as suas repetições (bolas de 3, infiltrações) e levava essa leitura para a partida seguinte. Agora cada partida começa do zero.</li>
   </ul>
 </section>
 `,
