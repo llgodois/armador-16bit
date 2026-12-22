@@ -11,6 +11,21 @@ const SEEN_KEY = 'armador_news_seen';
 // Leva nova: adicione um dia no topo (date = 'aaaa-mm-dd'); o ícone volta a soltar bolinhas sozinho.
 const DAYS = [
   {
+    date: '2026-12-22',
+    label: '22 DE DEZEMBRO DE 2026',
+    title: 'Bulls 96 liberado no Competitivo',
+    lead: 'Agora dá para jogar o Competitivo com o Bulls 96, contra o próprio Bulls 96.',
+    html: `
+<section>
+  <h2>Bulls 96 x Bulls 96</h2>
+  <ul>
+    <li>O Bulls 96 pode ser o <span class="key">seu time</span> no Competitivo. O adversário continua sendo o Bulls 96, com o uniforme claro quando as cores são parecidas.</li>
+    <li>O time histórico ainda precisa estar liberado no modo, como os outros.</li>
+  </ul>
+</section>
+`,
+  },
+  {
     date: '2026-12-09',
     label: '9 DE DEZEMBRO DE 2026',
     title: 'Moedas pelo ranking, animações do verde, jogadas para o armador e arremesso depois do drible',

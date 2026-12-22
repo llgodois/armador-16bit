@@ -308,7 +308,8 @@ export default class SelectScene extends Phaser.Scene {
       sfx.play('buzzer');
       return this.refresh();
     }
-    if (s === 'home' && this.survival && this.team('home') === this.team('away')) {
+    // (16-bit) pode jogar de Bulls 96 contra o Bulls 96: o adversário entra com o uniforme claro
+    if (s === 'home' && this.survival && THEME.modern && this.team('home') === this.team('away')) {
       this.flash = 'NO COMPETITIVO O ADVERSARIO E O BULLS 96: ESCOLHA OUTRO TIME';
       return this.refresh();
     }
