@@ -760,10 +760,11 @@ export default class GameScene extends Phaser.Scene {
     return h >= 2.5 ? 1.12 : h >= 1.2 ? 1.05 : 1;
   }
 
-  // (16-bit) teto da chance do SEU time: EM CHAMAS (+12%) e PASSE NA MEDIDA (até +20%) passam do teto normal (até 100%)
-  capFor(p, cap) {
-    if (this.v64 || p.team !== 'home') return cap;
-    return Math.min(1, cap * ((p.heat || 0) >= 2.5 ? this.heatMult(p) : 1) * this.passMult(p));
+  // (16-bit) teto da chance do SEU time: EM CHAMAS e LIVRE (ninguém a menos de openDist) pode chegar a 100%;
+  // marcado, vale o teto normal (92% na ponte aérea)
+  capFor(p, cap, openDist) {
+    if (this.v64 || p.team !== 'home' || (p.heat || 0) < 2.5) return cap;
+    return this.nearestDefenderDist(p) >= openDist ? 1 : cap;
   }
 
   // ------------------------------------------------------------------ fadiga e substituições
@@ -936,7 +937,7 @@ export default class GameScene extends Phaser.Scene {
   // ------------------------------------------------------------------ ponte aérea
   finishAlleyOop(p) {
     const contest = this.contestFactor(p, 22, 0.35);
-    const chance = clamp(0.74 * p.skills.finishing * contest * this.heatMult(p) * (this.passerBoost(p) ? 1.1 : 1) * this.passMult(p) * this.repMult(p, 'alley'), 0.1, this.capFor(p, 0.92));
+    const chance = clamp(0.74 * p.skills.finishing * contest * this.heatMult(p) * (this.passerBoost(p) ? 1.1 : 1) * this.repMult(p, 'alley'), 0.1, this.capFor(p, 0.92, 22));
     const blockRead = p.team === 'home' ? 1 + 0.25 * this.repStep('alley') : 1; // (repetida: o pivô já espera)
     if (p.team === 'home') this.noteRepeat('alley');
     if (this.tryBlock(p, 1.3 * blockRead)) return;
@@ -3230,7 +3231,7 @@ export default class GameScene extends Phaser.Scene {
     const step = shooter === this.user && this.stepBack ? 0.92 : 1; // step-back: mais espaço, arremesso mais difícil
     const extra = this.heatMult(shooter) * this.energyMult(shooter) * this.adjMult(shooter, three ? 'three' : 'mid');
     const zone = this.zoneMult(shooter) * this.badgeMult(shooter);
-    return clamp(this.shotMods(shooter, base * contest * timing * stam * skill * diff * step * this.readMult(shooter) * extra * zone), SHOT.minChance, this.capFor(shooter, SHOT.maxChance));
+    return clamp(this.shotMods(shooter, base * contest * timing * stam * skill * diff * step * this.readMult(shooter) * extra * zone), SHOT.minChance, this.capFor(shooter, SHOT.maxChance, SHOT.contestOpenDist));
   }
 
   // Toco: você (se pulou com K) ou um defensor da IA colado. Altura conta muito.
@@ -3291,14 +3292,14 @@ export default class GameScene extends Phaser.Scene {
       const t3 = shooter.info && shooter.info.r ? shooter.info.r.three : 70;
       if (isThree(shooter, this.dir) && distToBasket(shooter, this.dir) <= SHOT.greenMaxDist) {
         chance = t3 >= 95 ? 1 : t3 >= 90 ? 0.95 : t3 >= 85 ? 0.7 : t3 >= 80 ? 0.57 : t3 >= 60 ? 0.35 + ((t3 - 60) / 19) * 0.16 : 0.3;
-      } else chance = Math.min(this.capFor(shooter, SHOT.maxChance), chance * 1.25);
+      } else chance = Math.min(this.capFor(shooter, SHOT.maxChance, SHOT.contestOpenDist), chance * 1.25);
     }
     const three = isThree(shooter, this.dir);
     // (16-bit) "desequilibra e chuta" repetido: a defesa aprende o seu drible
     if (shooter === this.user && !this.v64) this.noteAnkle(this.shotRelease && this.shotOffBal && this.shotOffBal.size > 0 ? 'ankle' : three ? null : 'vary');
     const pm = this.passMult(shooter);
     if (pm > 1) {
-      chance = Math.min(1, chance * pm);
+      chance = Math.max(chance, Math.min(0.97, chance * pm)); // (nunca piora: o 3 livre de 100% continua 100%)
       this.floatText(shooter.x, shooter.y - shooter.headY - 20, 'PASSE NA MEDIDA', 0x6fa0ff);
     }
     if (shooter.team === 'home') {
@@ -3309,7 +3310,7 @@ export default class GameScene extends Phaser.Scene {
     const foul = this.shootingFoul(shooter, 'jump');
     // verde: garantido se for bom arremessador livre; senão, ainda ganha um bônus forte
     const sure = green && this.greenMakes(shooter);
-    if (green && !sure) chance = Math.min(this.capFor(shooter, SHOT.maxChance), chance * SHOT.greenBonus);
+    if (green && !sure) chance = Math.min(this.capFor(shooter, SHOT.maxChance, SHOT.contestOpenDist), chance * SHOT.greenBonus);
     const made = sure || Math.random() < chance * (foul ? FOUL.madeMult : 1);
     if (green && made) {
       if (shooter === this.user && !this.v64) this.countGreen();
@@ -3462,7 +3463,7 @@ export default class GameScene extends Phaser.Scene {
     }
     if (p.team === 'away') chance *= this.difficulty.shoot;
     chance *= this.readMult(p) * this.heatMult(p) * this.energyMult(p) * this.adjMult(p, 'fin') * this.zoneMult(p, 'garrafao') * this.badgeMult(p) * this.repMult(p, 'drive') * this.passMult(p);
-    chance = clamp(this.shotMods(p, chance), SHOT.minChance, this.capFor(p, LAYUP.maxChance));
+    chance = clamp(this.shotMods(p, chance), SHOT.minChance, this.capFor(p, LAYUP.maxChance, LAYUP.contestOpenDist));
     if (p.team === 'home') {
       blockMult *= 1 + 0.15 * this.repStep('drive');
       this.noteRepeat('drive');
